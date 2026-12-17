@@ -29,7 +29,7 @@ getAggregation model =
                 |> Maybe.andThen Utils.tryFloat
                 |> Maybe.withDefault 0.5
     in
-    Aggregation name pattern agg factor
+    { name = name, aggregation = agg, pattern = pattern, factor = factor }
 
 
 getStorage : Model -> Storage
