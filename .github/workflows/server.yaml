@@ -31,6 +31,8 @@ jobs:
       run: rebar3 fmt --check
     - name: Compile
       run: rebar3 compile
+    - name: Xref
+      run: rebar3 xref
     - name: Tests
       run: rebar3 eunit
 
