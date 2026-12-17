@@ -5,6 +5,7 @@ import Browser
 import Browser.Navigation
 import Dict
 import Fields
+import Http
 import Ports
 import Routing
 import Time
@@ -67,57 +68,29 @@ update msg model =
                 Browser.External url ->
                     ( model, Browser.Navigation.load url )
 
-        StatsUpdate (Ok ( newStats, newHealths, ts )) ->
-            ( { model
-                | stats = newStats
-                , healths = newHealths
-                , history = toHistory model.history ts newStats
-              }
-            , Cmd.none
-            )
+        StatsUpdate result ->
+            loaded "metrics"
+                (\( newStats, newHealths, ts ) ->
+                    { model
+                        | stats = newStats
+                        , healths = newHealths
+                        , history = toHistory model.history ts newStats
+                    }
+                )
+                model
+                result
 
-        StatsUpdate _ ->
-            ( model, Cmd.none )
+        NodesUpdate result ->
+            loaded "nodes" (\nodes -> { model | nodes = nodes }) model result
 
-        NodesUpdate (Ok nodes) ->
-            let
-                newModel =
-                    { model | nodes = nodes }
-            in
-            ( newModel, Cmd.none )
+        AggregationsUpdate result ->
+            loaded "aggregation rules" (\aggregations -> { model | aggregations = aggregations }) model result
 
-        NodesUpdate _ ->
-            ( model, Cmd.none )
+        StoragesUpdate result ->
+            loaded "storage rules" (\storages -> { model | storages = storages }) model result
 
-        AggregationsUpdate (Ok aggregations) ->
-            let
-                newModel =
-                    { model | aggregations = aggregations }
-            in
-            ( newModel, Cmd.none )
-
-        AggregationsUpdate _ ->
-            ( model, Cmd.none )
-
-        StoragesUpdate (Ok storages) ->
-            let
-                newModel =
-                    { model | storages = storages }
-            in
-            ( newModel, Cmd.none )
-
-        StoragesUpdate _ ->
-            ( model, Cmd.none )
-
-        RateLimitsUpdate (Ok rateLimits) ->
-            let
-                newModel =
-                    { model | rateLimits = rateLimits }
-            in
-            ( newModel, Cmd.none )
-
-        RateLimitsUpdate _ ->
-            ( model, Cmd.none )
+        RateLimitsUpdate result ->
+            loaded "rate limits" (\rateLimits -> { model | rateLimits = rateLimits }) model result
 
         BoolResult command result ->
             let
@@ -171,6 +144,16 @@ update msg model =
                     Fields.setField key model value
             in
             ( newModel, Cmd.none )
+
+
+loaded : String -> (a -> Model) -> Model -> Result Http.Error a -> ( Model, Cmd Msg )
+loaded what apply model result =
+    case result of
+        Ok value ->
+            ( apply value, Cmd.none )
+
+        Err _ ->
+            ( model, Ports.notification ( "failed to load " ++ what, "danger" ) )
 
 
 commandOutcome : Command -> { success : String, failure : String, refresh : Cmd Msg }
