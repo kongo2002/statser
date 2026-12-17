@@ -1,7 +1,8 @@
 
 # statser
 
-[![build status](https://api.travis-ci.org/kongo2002/statser.svg)][travis]
+[![server](https://github.com/kongo2002/statser/actions/workflows/server.yaml/badge.svg)][server-ci]
+[![client](https://github.com/kongo2002/statser/actions/workflows/client.yaml/badge.svg)][client-ci]
 
 This project is a rework of the [graphite][graphite] stack in shape of an erlang
 application.
@@ -44,7 +45,6 @@ be solved in a distributed erlang-powered application.
 ### Requirements
 
 * erlang OTP >= 27
-  * xmerl
 * node-js and pnpm *(for client only)*
 
 
@@ -78,20 +78,6 @@ Build a self-contained release and run it in the foreground:
 The same script also provides `daemon`, `stop`, `ping` and `remote_console`.
 
 
-### Docker
-
-You can also use the pre-built [docker
-image](https://hub.docker.com/r/kongo2002/statser/) in order to quickly get up
-and running:
-
-    $ docker pull kongo2002/statser
-
-On your local machine you may want to start the container with `-P` or expose
-the container's ports on your host machine:
-
-    $ docker run -d -p 8080:8080 -p 2003:2003 -p 8125:8125/udp kongo2002/statser
-
-
 ### Quickstart
 
 After successful compilation you can quickly start a development *statser*
@@ -109,7 +95,7 @@ $ echo "test.foo 100.1" | nc --send-only localhost 2003
 $ echo "test.bar 200.2" | nc --send-only localhost 2003
 
 # fetch metrics
-$ curl localhost:8080 -XPOST -d 'target=test.*' -d 'maxDataPoints=5'
+$ curl localhost:8080/render -XPOST -d 'target=test.*' -d 'maxDataPoints=5'
 [{"target":"test.bar",
   "datapoints":[[null,1520891400],[null,1520908680],[null,1520925960],[null,1520943240],[200.2,1520960520]]},
  {"target":"test.foo",
@@ -127,7 +113,7 @@ health endpoints, internal metrics and serves a basic administration UI:
 
 ### Tests
 
-    # basically the same as `rebar3 eunit`
+    # runs `rebar3 eunit` and `rebar3 ct`
     $ make test
 
 
@@ -159,6 +145,7 @@ Find a list of features that are either finished or on my roadmap below.
 * configurable blacklist/whitelist of metrics
 * basic [StatsD][statsd] interface (known to listen on UDP port `8125`)
     - support for counters, timers, gauges and sets
+* protobuf interface (graphite 1.x, disabled by default)
 * support for querying metrics of multiple connected statser instances
 * metrics API
 * render API (JSON output only!)
@@ -340,11 +327,11 @@ protobuf:
 > limitations under the License.
 
 
+[client-ci]: https://github.com/kongo2002/statser/actions/workflows/client.yaml
 [apache]: http://www.apache.org/licenses/LICENSE-2.0
-[docker]: https://www.docker.com/
 [grafana]: https://grafana.com/
 [graphite]: https://graphiteapp.org/
-[openmetrics]: https://github.com/RichiH/OpenMetrics/blob/master/metric_exposition_format.md
+[openmetrics]: https://github.com/prometheus/OpenMetrics/blob/main/specification/OpenMetrics.md
 [rebar3]: https://www.rebar3.org/
-[statsd]: https://github.com/etsy/statsd/
-[travis]: https://travis-ci.org/kongo2002/statser/
+[server-ci]: https://github.com/kongo2002/statser/actions/workflows/server.yaml
+[statsd]: https://github.com/statsd/statsd
