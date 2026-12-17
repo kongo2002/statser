@@ -45,7 +45,7 @@ handle('GET', Path, _Req) ->
 
     case file:read_file(Filepath) of
         {ok, Bin} ->
-            {ok, Bin};
+            {ok, [{<<"Content-Type">>, content_type(Filepath)}], Bin};
         {error, enoent} ->
             {404, <<"not found">>}
     end;
@@ -55,6 +55,15 @@ handle(_, _, _Req) ->
 %%%===================================================================
 %%% Internal functions
 %%%===================================================================
+
+% browsers refuse module scripts and standards-mode stylesheets without a matching type
+content_type(Path) ->
+    case filename:extension(Path) of
+        <<".html">> -> <<"text/html; charset=utf-8">>;
+        <<".js">> -> <<"text/javascript; charset=utf-8">>;
+        <<".css">> -> <<"text/css; charset=utf-8">>;
+        _ -> <<"application/octet-stream">>
+    end.
 
 valid_path(Path) ->
     case binary:match(Path, <<"..">>) of
