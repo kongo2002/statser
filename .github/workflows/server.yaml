@@ -20,6 +20,7 @@ jobs:
 
     name: OTP ${{matrix.otp}}
     strategy:
+      fail-fast: false
       matrix:
         otp: ["27", "28", "29"]
 
