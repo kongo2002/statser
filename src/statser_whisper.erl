@@ -53,7 +53,7 @@ aggregation_value(max) -> 4;
 aggregation_value(min) -> 5;
 aggregation_value(average_zero) -> 6.
 
--spec read_metadata(binary()) -> {ok, whisper_metadata()} | {error, _}.
+-spec read_metadata(binary()) -> {ok, whisper_metadata()} | error | {error, _}.
 read_metadata(File) ->
     case file:open(File, [read, binary, raw]) of
         {ok, IO} ->
@@ -66,7 +66,7 @@ read_metadata(File) ->
             Error
     end.
 
--spec read_metadata_inner(file:io_device()) -> {ok, whisper_metadata()} | {error, _}.
+-spec read_metadata_inner(file:io_device()) -> {ok, whisper_metadata()} | error.
 read_metadata_inner(IO) ->
     Read = file:read(IO, ?METADATA_HEADER_SIZE),
     case read_header(Read) of
@@ -113,11 +113,11 @@ read_archive_info(IO, As, Archives) ->
             error
     end.
 
--spec fetch(binary(), integer(), integer()) -> series() | {error, _}.
+-spec fetch(binary(), integer(), integer()) -> series() | error | {error, _}.
 fetch(File, From, Until) ->
     fetch(File, From, Until, statser_util:seconds()).
 
--spec fetch(binary(), integer(), integer(), integer()) -> series() | {error, _}.
+-spec fetch(binary(), integer(), integer(), integer()) -> series() | error | {error, _}.
 fetch(File, From, Until, Now) ->
     case file:open(File, [read, binary, raw]) of
         {ok, IO} ->
@@ -130,7 +130,7 @@ fetch(File, From, Until, Now) ->
             Error
     end.
 
--spec fetch_inner(file:io_device(), integer(), integer(), integer()) -> {ok, whisper_metadata()} | {error, _}.
+-spec fetch_inner(file:io_device(), integer(), integer(), integer()) -> series() | error | {error, _}.
 fetch_inner(IO, From, Until, Now) ->
     case read_metadata_inner(IO) of
         {ok, Metadata} ->
