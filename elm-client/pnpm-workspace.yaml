@@ -1,2 +1,4 @@
 allowBuilds:
   elm: true
+  # binary ships as optional dependency; install script only verifies it
+  elm-format: false
