@@ -5,10 +5,10 @@
     "uikit": "3.25.33"
   },
   "devDependencies": {
-    "elm": "0.19.1-6",
+    "elm": "0.19.3-0",
     "elm-format": "0.8.8",
     "elm-review": "2.13.5",
-    "elm-test": "0.19.1-revision18",
+    "elm-test": "0.19.3-0",
     "vite": "8.4.4",
     "vite-plugin-elm": "4.0.0"
   },
