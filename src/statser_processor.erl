@@ -207,7 +207,7 @@ evaluate_call(<<"asPercent">>, [Series, TotalSeries], _From, _Until, _Now) ->
             % and zip these with the 'sum-series' from above
             lists:flatmap(
                 fun(S) ->
-                    {Norm, _Start, _End, _Step} = normalize([S, SummedS]),
+                    {Norm, _, _, _} = normalize([S, SummedS]),
                     Percent = fun([V, Total]) ->
                         statser_calc:safe_div(V, Total / 100.0)
                     end,
@@ -1494,6 +1494,16 @@ as_percent_test_() ->
         ?_assertEqual(
             [pseudo_series_n([100.0, 100.0, 100.0, 100.0, 100.0], "asPercent")],
             evaluate_call(<<"asPercent">>, [S1], 0, 0, 0)
+        ),
+        ?_assertMatch(
+            [#series{step = 20}],
+            evaluate_call(
+                <<"asPercent">>,
+                [[pseudo_series([1, 2, 3, 4])], [pseudo_series([1, 2, 3, 4]), pseudo_series([5, 6, 7], 20)]],
+                0,
+                0,
+                0
+            )
         )
     ].
 
