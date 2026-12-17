@@ -710,46 +710,20 @@ lcm(A, B) ->
     A div gcd(A, B) * B.
 
 select_top_n(Series, N, Name, Func) ->
-    NumSeries = length(Series),
-    case NumSeries =< N of
-        true ->
-            % no reason to select series if the total number is less than `N` anyways
-            lists:map(fun(S) -> with_function_name(S, Name) end, Series);
-        false ->
-            XSeries = lists:map(
-                fun(S) ->
-                    XVal = Func(S#series.values),
-                    {XVal, S}
-                end,
-                Series
-            ),
-            Sorted = lists:sort(fun({X, _}, {Y, _}) -> X > Y end, XSeries),
-            lists:map(
-                fun({_Avg, S}) -> with_function_name(S, Name) end,
-                lists:sublist(Sorted, N)
-            )
-    end.
+    select_n(Series, N, Name, Func, fun(X, Y) -> X > Y end).
 
 select_low_n(Series, N, Name, Func) ->
-    NumSeries = length(Series),
-    case NumSeries =< N of
-        true ->
-            % no reason to select series if the total number is less than `N` anyways
-            lists:map(fun(S) -> with_function_name(S, Name) end, Series);
-        false ->
-            XSeries = lists:map(
-                fun(S) ->
-                    XVal = Func(S#series.values),
-                    {XVal, S}
-                end,
-                Series
-            ),
-            Sorted = lists:sort(fun({X, _}, {Y, _}) -> X =< Y end, XSeries),
-            lists:map(
-                fun({_Avg, S}) -> with_function_name(S, Name) end,
-                lists:sublist(Sorted, N)
-            )
-    end.
+    select_n(Series, N, Name, Func, fun(X, Y) -> X =< Y end).
+
+select_n(Series, N, Name, _Func, _Order) when length(Series) =< N ->
+    % no reason to select series if the total number is less than `N` anyways
+    lists:map(fun(S) -> with_function_name(S, Name) end, Series);
+select_n(Series, N, Name, Func, Order) ->
+    Ranked = lists:sort(
+        fun({X, _}, {Y, _}) -> Order(X, Y) end,
+        [{Func(S#series.values), S} || S <- Series]
+    ),
+    [with_function_name(S, Name) || {_, S} <- lists:sublist(Ranked, N)].
 
 -spec consolidate(#series{}, integer()) -> #series{}.
 consolidate(Series, ValuesPP) when ValuesPP =< 1 -> Series;
