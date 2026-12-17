@@ -1,34 +1,14 @@
 module View exposing (document)
 
 import Browser
+import Chart
 import Dict
 import Html exposing (..)
 import Html.Attributes exposing (..)
 import Html.Events exposing (..)
 import Routing
-import Svg
-import Svg.Attributes
 import Time
 import Types exposing (FieldKey(..), Model, Msg(..), NodeState(..), Route(..), StatType(..))
-
-
-
--- SVG related constants
-
-
-svgHeight : Int
-svgHeight =
-    240
-
-
-svgWidth : Int
-svgWidth =
-    560
-
-
-svgMargin : Int
-svgMargin =
-    50
 
 
 document : Model -> Browser.Document Msg
@@ -131,28 +111,13 @@ viewHealths model =
     ]
 
 
-viewLive : List (Html Msg)
-viewLive =
-    let
-        height =
-            svgHeight - 2 * svgMargin
-
-        translate =
-            "translate(" ++ String.fromInt svgMargin ++ "," ++ String.fromInt svgMargin ++ ")"
-    in
+viewLive : Model -> List (Html Msg)
+viewLive model =
     [ h2 [] [ text "Live" ]
     , div [ id "live", class "graph" ]
-        [ Svg.svg
-            [ Svg.Attributes.width (String.fromInt svgWidth)
-            , Svg.Attributes.height (String.fromInt svgHeight)
-            ]
-            [ Svg.g [ attribute "transform" translate ]
-                [ Svg.path [ Svg.Attributes.class "line" ] []
-                , Svg.text_ [ Svg.Attributes.class "legend", Svg.Attributes.x "10", Svg.Attributes.y "20" ] []
-                , Svg.g [ Svg.Attributes.class "xaxis", attribute "transform" ("translate(0," ++ String.fromInt height ++ ")") ] []
-                , Svg.g [ Svg.Attributes.class "yaxis" ] []
-                ]
-            ]
+        [ Dict.get model.liveMetric model.history.entries
+            |> Maybe.withDefault []
+            |> Chart.view model.liveMetric
         ]
     ]
 
@@ -390,7 +355,7 @@ icon name =
 
 viewDashboard : Model -> List (Html Msg)
 viewDashboard model =
-    [ viewLead, viewMeta ] ++ viewHealths model ++ viewLive ++ viewMetrics model
+    [ viewLead, viewMeta ] ++ viewHealths model ++ viewLive model ++ viewMetrics model
 
 
 viewMeta : Html Msg

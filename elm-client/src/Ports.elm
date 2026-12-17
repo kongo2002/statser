@@ -1,7 +1,4 @@
-port module Ports exposing (liveUpdate, notification)
-
-
-port liveUpdate : ( String, List ( Int, Float ) ) -> Cmd msg
+port module Ports exposing (notification)
 
 
 port notification : ( String, String ) -> Cmd msg

@@ -68,18 +68,13 @@ update msg model =
                     ( model, Browser.Navigation.load url )
 
         StatsUpdate (Ok ( newStats, newHealths, ts )) ->
-            let
-                newModel =
-                    { model
-                        | stats = newStats
-                        , healths = newHealths
-                        , history = toHistory model.history ts newStats
-                    }
-
-                update0 =
-                    getEntries newModel
-            in
-            ( newModel, Cmd.batch [ update0 ] )
+            ( { model
+                | stats = newStats
+                , healths = newHealths
+                , history = toHistory model.history ts newStats
+              }
+            , Cmd.none
+            )
 
         StatsUpdate _ ->
             ( model, Cmd.none )
@@ -160,14 +155,7 @@ update msg model =
             ( model, Cmd.batch [ Ports.notification ( "failed to add new storage rule", "danger" ) ] )
 
         PickLiveMetric metric ->
-            let
-                newModel =
-                    { model | liveMetric = metric }
-
-                update0 =
-                    getEntries newModel
-            in
-            ( newModel, Cmd.batch [ update0 ] )
+            ( { model | liveMetric = metric }, Cmd.none )
 
         AddNode ->
             let
@@ -206,18 +194,6 @@ update msg model =
                     Fields.setField key model value
             in
             ( newModel, Cmd.none )
-
-
-getEntries : Model -> Cmd Msg
-getEntries model =
-    let
-        liveMetric =
-            model.liveMetric
-
-        entries =
-            Maybe.withDefault [] (Dict.get liveMetric model.history.entries)
-    in
-    Ports.liveUpdate ( liveMetric, entries )
 
 
 toHistory : StatHistory -> Int -> Dict.Dict String Stat -> StatHistory

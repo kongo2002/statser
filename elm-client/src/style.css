@@ -21,6 +21,17 @@
   stroke-width: 3px;
 }
 
+.axis .domain,
+.axis line {
+  fill: none;
+  stroke: currentColor;
+}
+
+.axis text {
+  fill: currentColor;
+  font-size: 10px;
+}
+
 .legend {
   font-size: 80%;
 }
