@@ -279,34 +279,14 @@ evaluate_call(<<"diffSeries">>, Series, _From, _Until, _Now) ->
 % exclude
 evaluate_call(<<"exclude">>, [Series, Pattern], _From, _Until, _Now) ->
     case re:compile(Pattern) of
-        {ok, Regex} ->
-            lists:filter(
-                fun(#series{target = Target}) ->
-                    case re:run(Target, Regex) of
-                        {match, _Mtch} -> false;
-                        _Otherwise -> true
-                    end
-                end,
-                Series
-            );
-        {error, _Error} ->
-            Series
+        {ok, Regex} -> [S || S <- Series, not target_matches(S, Regex)];
+        {error, _Error} -> Series
     end;
 % grep
 evaluate_call(<<"grep">>, [Series, Pattern], _From, _Until, _Now) ->
     case re:compile(Pattern) of
-        {ok, Regex} ->
-            lists:filter(
-                fun(#series{target = Target}) ->
-                    case re:run(Target, Regex) of
-                        {match, _Mtch} -> true;
-                        _Otherwise -> false
-                    end
-                end,
-                Series
-            );
-        {error, _Error} ->
-            []
+        {ok, Regex} -> [S || S <- Series, target_matches(S, Regex)];
+        {error, _Error} -> []
     end;
 % highestAverage
 evaluate_call(<<"highestAverage">>, [Series, N], _From, _Until, _Now) when is_number(N) ->
@@ -708,6 +688,9 @@ lcm(A, B) when A < B ->
     B div gcd(B, A) * A;
 lcm(A, B) ->
     A div gcd(A, B) * B.
+
+target_matches(#series{target = Target}, Regex) ->
+    re:run(Target, Regex, [{capture, none}]) =:= match.
 
 select_top_n(Series, N, Name, Func) ->
     select_n(Series, N, Name, Func, fun(X, Y) -> X > Y end).
@@ -1474,6 +1457,16 @@ as_percent_test_() ->
                 0
             )
         )
+    ].
+
+grep_exclude_test_() ->
+    Foo = #series{target = <<"foo.bar">>},
+    Ham = #series{target = <<"ham.eggs">>},
+    [
+        ?_assertEqual([Foo], evaluate_call(<<"grep">>, [[Foo, Ham], <<"^foo">>], 0, 0, 0)),
+        ?_assertEqual([], evaluate_call(<<"grep">>, [[Foo, Ham], <<"(">>], 0, 0, 0)),
+        ?_assertEqual([Ham], evaluate_call(<<"exclude">>, [[Foo, Ham], <<"^foo">>], 0, 0, 0)),
+        ?_assertEqual([Foo, Ham], evaluate_call(<<"exclude">>, [[Foo, Ham], <<"(">>], 0, 0, 0))
     ].
 
 integral_test_() ->
