@@ -188,16 +188,7 @@ evaluate_call(<<"asPercent">>, [Series, TotalSeries], _From, _Until, _Now) ->
 
             % usually we zip into *one* series but this time we have to map over each series
             % and zip these with the 'sum-series' from above
-            lists:flatmap(
-                fun(S) ->
-                    {Norm, _, _, _} = normalize([S, SummedS]),
-                    Percent = fun([V, Total]) ->
-                        statser_calc:safe_div(V, Total / 100.0)
-                    end,
-                    zip_series(Norm, Percent, "asPercent")
-                end,
-                Series
-            )
+            lists:flatmap(fun(S) -> as_percent(S, SummedS) end, Series)
     end;
 % changed
 evaluate_call(<<"changed">>, [Series], _From, _Until, _Now) ->
@@ -688,6 +679,10 @@ lcm(A, B) when A < B ->
     B div gcd(B, A) * A;
 lcm(A, B) ->
     A div gcd(A, B) * B.
+
+as_percent(Series, TotalSeries) ->
+    {Norm, _, _, _} = normalize([Series, TotalSeries]),
+    zip_series(Norm, fun([V, Total]) -> statser_calc:safe_div(V, Total / 100.0) end, "asPercent").
 
 target_matches(#series{target = Target}, Regex) ->
     re:run(Target, Regex, [{capture, none}]) =:= match.
