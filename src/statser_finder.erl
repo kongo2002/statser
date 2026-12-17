@@ -638,30 +638,7 @@ find_metrics_files(File, Base) ->
     Path = filename:join(Base, File),
     case file:read_file_info(Path, [raw]) of
         {ok, #file_info{type = directory}} ->
-            case file:list_dir(Path) of
-                {ok, Contents} ->
-                    F = fun(Name, {Fs, Ds} = Acc) ->
-                        case find_metrics_files(Name, Path) of
-                            [] -> Acc;
-                            [#metric_file{name = N} = X] -> {[{N, X} | Fs], Ds};
-                            [#metric_dir{name = N} = X] -> {Fs, [{N, X} | Ds]}
-                        end
-                    end,
-                    case lists:foldl(F, {[], []}, Contents) of
-                        {[], []} ->
-                            [];
-                        {Metrics, Dirs} ->
-                            [
-                                #metric_dir{
-                                    name = binary:list_to_bin(File),
-                                    metrics = orddict:from_list(Metrics),
-                                    dirs = orddict:from_list(Dirs)
-                                }
-                            ]
-                    end;
-                _Otherwise ->
-                    []
-            end;
+            find_metrics_dir(File, Path);
         {ok, #file_info{type = regular, access = read_write}} ->
             case get_suffix(File) of
                 {Name, ".wsp"} ->
@@ -673,6 +650,30 @@ find_metrics_files(File, Base) ->
         _Otherwise ->
             []
     end.
+
+find_metrics_dir(File, Path) ->
+    case file:list_dir(Path) of
+        {ok, Contents} ->
+            Collect = fun(Name, Acc) -> add_metrics_entry(find_metrics_files(Name, Path), Acc) end,
+            case lists:foldl(Collect, {[], []}, Contents) of
+                {[], []} ->
+                    [];
+                {Metrics, Dirs} ->
+                    [
+                        #metric_dir{
+                            name = binary:list_to_bin(File),
+                            metrics = orddict:from_list(Metrics),
+                            dirs = orddict:from_list(Dirs)
+                        }
+                    ]
+            end;
+        _Otherwise ->
+            []
+    end.
+
+add_metrics_entry([], Acc) -> Acc;
+add_metrics_entry([#metric_file{name = N} = X], {Fs, Ds}) -> {[{N, X} | Fs], Ds};
+add_metrics_entry([#metric_dir{name = N} = X], {Fs, Ds}) -> {Fs, [{N, X} | Ds]}.
 
 metric_and_paths(Metric) ->
     Parts = statser_util:split_metric(Metric),
