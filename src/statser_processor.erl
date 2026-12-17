@@ -925,7 +925,7 @@ safe_last([]) -> null;
 safe_last([X]) -> X;
 safe_last([_ | Xs]) -> safe_last(Xs).
 
-safe_avg(_Sum, Len) when Len =< 0 -> 0;
+safe_avg(_Sum, Len) when Len =< 0 -> null;
 safe_avg(Sum, Len) -> Sum / Len.
 
 changed(Values) ->
@@ -950,7 +950,9 @@ moving_average(Values, Window) ->
     FirstAvg = safe_avg(FirstSum, FirstLen),
     Rest = safe_tail(Window, Values),
     FirstValue = get_value(safe_last(FirstPart), FirstAvg),
-    lists:reverse(moving_average(Rest, Values, FirstSum, FirstLen, [FirstValue])).
+    % the first window ends on the last prefetched point, graphite starts one point later
+    [_Prefetched | Averages] = lists:reverse(moving_average(Rest, Values, FirstSum, FirstLen, [FirstValue])),
+    Averages.
 
 moving_average([], _Last, _Sum, _Len, Acc) ->
     Acc;
@@ -1832,18 +1834,19 @@ moving_average_test_() ->
     [
         ?_assertEqual([], moving_average([], 3)),
         ?_assertEqual(
-            [6 / 3, 9 / 3, 10 / 3, 9 / 3, 6 / 3, 4 / 3, 3 / 3],
+            [9 / 3, 10 / 3, 9 / 3, 6 / 3, 4 / 3, 3 / 3],
             values(moving_average(pseudo_values([1, 2, 3, 4, 3, 2, 1, 1, 1]), 3))
         ),
-        ?_assertEqual([6 / 3], values(moving_average(pseudo_values([1, 4, 1]), 3))),
-        ?_assertEqual([6 / 3], values(moving_average(pseudo_values([1, 4, 1]), 4))),
-        ?_assertEqual([1 / 1, 4 / 1, 1 / 1], values(moving_average(pseudo_values([1, 4, 1]), 1))),
+        ?_assertEqual([], values(moving_average(pseudo_values([1, 4, 1]), 3))),
+        ?_assertEqual([], values(moving_average(pseudo_values([1, 4, 1]), 4))),
+        ?_assertEqual([4 / 1, 1 / 1], values(moving_average(pseudo_values([1, 4, 1]), 1))),
         ?_assertEqual(
-            [5 / 2, 9 / 3, 10 / 3, 9 / 3, 6 / 3, 4 / 3, 2 / 2],
+            [9 / 3, 10 / 3, 9 / 3, 6 / 3, 4 / 3, 2 / 2],
             values(moving_average(pseudo_values([null, 2, 3, 4, 3, 2, 1, 1, null]), 3))
         ),
+        ?_assertEqual([null, 5 / 1], values(moving_average(pseudo_values([null, null, null, 5]), 2))),
         ?_assertEqual(
-            [{120, 6 / 3}, {130, 9 / 3}, {140, 10 / 3}, {150, 9 / 3}, {160, 6 / 3}, {170, 4 / 3}, {180, 3 / 3}],
+            [{130, 9 / 3}, {140, 10 / 3}, {150, 9 / 3}, {160, 6 / 3}, {170, 4 / 3}, {180, 3 / 3}],
             moving_average(pseudo_values([1, 2, 3, 4, 3, 2, 1, 1, 1]), 3)
         )
     ].
