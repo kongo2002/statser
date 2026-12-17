@@ -30,14 +30,6 @@
 %% Supervisor callbacks
 -export([init/1]).
 
--define(WORKER(Id, Mod, Args),
-    {Id, {Mod, start_link, Args}, permanent, 5000, worker, [Mod]}
-).
-
--define(SUP(Id, Mod, Args),
-    {Id, {Mod, start_link, Args}, permanent, infinity, supervisor, [Mod]}
-).
-
 %%%===================================================================
 %%% API functions
 %%%===================================================================
@@ -68,7 +60,7 @@ init([]) ->
 
     UdpChild =
         case statser_config:udp_is_enabled(UdpConfig) of
-            true -> [?WORKER(udp_listener, statser_listener_udp, [UdpConfig])];
+            true -> [worker(udp_listener, statser_listener_udp, [UdpConfig])];
             false -> []
         end,
 
@@ -76,7 +68,7 @@ init([]) ->
         case statser_config:protobuf_is_enabled(ProtobufConfig) of
             true ->
                 [
-                    ?WORKER(
+                    worker(
                         protobuf_listeners,
                         statser_listeners_parent,
                         [
@@ -96,7 +88,7 @@ init([]) ->
     ?LOG_INFO("start listening for API requests on port ~w", [ApiConfig#api_config.port]),
 
     Children = [
-        ?WORKER(
+        worker(
             listeners,
             statser_listeners_parent,
             [
@@ -109,42 +101,49 @@ init([]) ->
                 }
             ]
         ),
-        ?SUP(metrics, statser_metrics_sup, []),
+        supervisor(metrics, statser_metrics_sup, []),
         % event manager
-        ?WORKER(statser_event, statser_event, []),
+        worker(statser_event, statser_event, []),
         % health endpoint
-        ?WORKER(health, statser_health, []),
+        worker(health, statser_health, []),
         % metrics router
-        ?WORKER(router, statser_router, []),
+        worker(router, statser_router, []),
         % finder
-        ?WORKER(finder, statser_finder, []),
+        worker(finder, statser_finder, []),
         % instrumentation service
-        ?WORKER(instrumentation, statser_instrumentation, []),
+        worker(instrumentation, statser_instrumentation, []),
         % metrics watcher
-        ?WORKER(metrics_watcher, statser_metrics_watcher, []),
+        worker(metrics_watcher, statser_metrics_watcher, []),
         % dispatcher
-        ?WORKER(dispatcher, statser_dispatcher, []),
+        worker(dispatcher, statser_dispatcher, []),
         % rate limiters
-        ?WORKER(
+        worker(
             create_limiter,
             statser_rate_limiter,
             [create_limiter, <<"creates">>, Limits#rate_limit_config.creates_per_sec]
         ),
-        ?WORKER(
+        worker(
             update_limiter,
             statser_rate_limiter,
             [update_limiter, <<"updates">>, Limits#rate_limit_config.updates_per_sec]
         ),
         % API
-        ?WORKER(api, elli, [[{callback, statser_api}, {port, ApiConfig#api_config.port}]]),
+        worker(api, elli, [[{callback, statser_api}, {port, ApiConfig#api_config.port}]]),
 
         % REPLICATION
         % discoverer
-        ?WORKER(discoverer, statser_discoverer, [])
+        worker(discoverer, statser_discoverer, [])
     ],
 
-    {ok, {{one_for_one, 5, 10}, Children ++ UdpChild ++ ProtobufSup}}.
+    SupFlags = #{strategy => one_for_one, intensity => 5, period => 10},
+    {ok, {SupFlags, Children ++ UdpChild ++ ProtobufSup}}.
 
 %%%===================================================================
 %%% Internal functions
 %%%===================================================================
+
+worker(Id, Mod, Args) ->
+    #{id => Id, start => {Mod, start_link, Args}}.
+
+supervisor(Id, Mod, Args) ->
+    #{id => Id, start => {Mod, start_link, Args}, type => supervisor}.

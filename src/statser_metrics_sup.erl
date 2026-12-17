@@ -54,10 +54,14 @@ start_handler(Path, Config) ->
 %%%===================================================================
 
 init([]) ->
-    {ok,
-        {{simple_one_for_one, 60, 3600}, [
-            {handler, {statser_metric_handler, start_link, []}, temporary, 1000, worker, [statser_metric_handler]}
-        ]}}.
+    SupFlags = #{strategy => simple_one_for_one, intensity => 60, period => 3600},
+    Handler = #{
+        id => handler,
+        start => {statser_metric_handler, start_link, []},
+        restart => temporary,
+        shutdown => 1000
+    },
+    {ok, {SupFlags, [Handler]}}.
 
 %%%===================================================================
 %%% Internal functions
