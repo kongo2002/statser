@@ -352,7 +352,7 @@ viewMeta : Html Msg
 viewMeta =
     div [ class "uk-text-meta" ]
         [ text "This page's content is updated every 10 seconds. If this does not work for you, please try the "
-        , a [ href "/.statser/health" ] [ text "JSON endpoint" ]
+        , a [ href "/.statser/metrics" ] [ text "JSON endpoint" ]
         , text " instead"
         ]
 
