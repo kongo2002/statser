@@ -29,6 +29,12 @@ jobs:
         cache-dependency-path: elm-client/pnpm-lock.yaml
     - name: Install
       run: pnpm install --frozen-lockfile
+    - name: Format
+      run: pnpm check-format
+    - name: Lint
+      run: pnpm lint
+    - name: Tests
+      run: pnpm test
     - name: Build
       run: pnpm build
 
