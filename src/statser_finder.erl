@@ -475,17 +475,12 @@ merge_metric_file(#metric_file{} = A, #metric_file{} = B) ->
             {PidA, undefined} -> PidA;
             {_, PidB} -> PidB
         end,
-    Name =
-        case {A#metric_file.name, B#metric_file.name} of
-            {NameA, undefined} -> NameA;
-            {_, NameB} -> NameB
-        end,
     File =
         case {A#metric_file.file, B#metric_file.file} of
             {FileA, undefined} -> FileA;
             {_, FileB} -> FileB
         end,
-    #metric_file{name = Name, file = File, handler = Pid}.
+    #metric_file{name = B#metric_file.name, file = File, handler = Pid}.
 
 merge_metric_dir(#metric_dir{} = A, #metric_dir{} = B) ->
     Metrics = orddict:fold(
