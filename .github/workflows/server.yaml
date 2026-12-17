@@ -8,6 +8,8 @@ on:
       - 'config/**'
       - 'include/**'
       - 'rebar.config'
+      - 'rebar.lock'
+      - '.github/workflows/server.yaml'
       - 'src/**'
       - 'test/**'
   workflow_dispatch:
