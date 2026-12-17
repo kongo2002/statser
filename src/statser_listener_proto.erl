@@ -217,8 +217,7 @@ extract_metric_values(Metric, Points) ->
 
 protobuf_to_metrics(#'Payload'{metrics = Metrics}, Filters) ->
     lists:flatmap(
-        fun(#'Metric'{metric = M, points = Ps}) ->
-            Metric = list_to_binary(M),
+        fun(#'Metric'{metric = Metric, points = Ps}) ->
             case statser_config:metric_passes_filters(Metric, Filters) of
                 true ->
                     extract_metric_values(Metric, Ps);
@@ -248,9 +247,9 @@ mk_pattern(Expr) ->
     #metric_pattern{name = Expr, pattern = Pattern}.
 
 protobuf_to_metrics_test_() ->
-    MS1 = metric_to_payload("foo.bar", []),
-    MS2 = metric_to_payload("foo.bar", [pt(100, 10), pt(200, 20), pt(300, 30)]),
-    MS3 = metric_to_payload("ham.eggs", [pt(100, 10), pt(200, 20), pt(300, 30)]),
+    MS1 = metric_to_payload(<<"foo.bar">>, []),
+    MS2 = metric_to_payload(<<"foo.bar">>, [pt(100, 10), pt(200, 20), pt(300, 30)]),
+    MS3 = metric_to_payload(<<"ham.eggs">>, [pt(100, 10), pt(200, 20), pt(300, 30)]),
 
     Filters = #metric_filters{blacklist = [mk_pattern("^foo")]},
 
@@ -267,5 +266,11 @@ protobuf_to_metrics_test_() ->
         ?_assertEqual([], protobuf_to_metrics(MS2, Filters)),
         ?_assertEqual(3, length(protobuf_to_metrics(MS3, Filters)))
     ].
+
+protobuf_to_metrics_utf8_test() ->
+    Name = <<"temp.caf\x{e9}.\x{6e29}"/utf8>>,
+    Wire = carbon:encode_msg(metric_to_payload(Name, [pt(100, 10)])),
+    Payload = carbon:decode_msg(Wire, 'Payload'),
+    ?assertEqual([{Name, 100.0, 10}], protobuf_to_metrics(Payload, none)).
 
 -endif.
