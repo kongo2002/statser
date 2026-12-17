@@ -1,4 +1,4 @@
-module Chart exposing (view)
+module Chart exposing (niceTicks, timeTicks, view)
 
 import Html exposing (Html)
 import Svg exposing (Svg)

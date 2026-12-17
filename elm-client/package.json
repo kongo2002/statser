@@ -16,8 +16,9 @@
     "build": "vite build",
     "lint": "elm-review",
     "client": "vite",
-    "format": "elm-format --yes src",
-    "check-format": "elm-format --validate src"
+    "format": "elm-format --yes src tests review/src",
+    "check-format": "elm-format --validate src tests review/src",
+    "test": "elm-test"
   },
   "type": "module"
 }
