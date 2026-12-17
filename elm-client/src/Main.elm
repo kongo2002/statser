@@ -5,11 +5,12 @@ import Browser
 import Browser.Navigation
 import Dict
 import Fields
+import History
 import Http
 import Ports
 import Routing
 import Time
-import Types exposing (Command(..), Flags, Model, Msg(..), Route, Stat, StatHistory)
+import Types exposing (Command(..), Flags, Model, Msg(..), Route)
 import Url
 import View
 
@@ -19,18 +20,9 @@ defaultLiveMetric =
     "committed-points"
 
 
-historyEntries : Int
-historyEntries =
-    20
-
-
 emptyModel : Browser.Navigation.Key -> Route -> Model
 emptyModel key route =
-    let
-        history =
-            StatHistory 0 Dict.empty
-    in
-    Model route key history Dict.empty [] defaultLiveMetric [] [] [] [] Fields.empty
+    Model route key History.empty Dict.empty [] defaultLiveMetric [] [] [] [] Fields.empty
 
 
 init : Flags -> Url.Url -> Browser.Navigation.Key -> ( Model, Cmd Msg )
@@ -74,7 +66,7 @@ update msg model =
                     { model
                         | stats = newStats
                         , healths = newHealths
-                        , history = toHistory model.history ts newStats
+                        , history = History.record ts newStats model.history
                     }
                 )
                 model
@@ -159,45 +151,6 @@ commandOutcome command =
             , failure = "failed to add new storage rule"
             , refresh = Api.fetchStorages
             }
-
-
-toHistory : StatHistory -> Int -> Dict.Dict String Stat -> StatHistory
-toHistory history ts stats =
-    let
-        inits =
-            List.repeat (historyEntries - 1) ( ts, 0.0 )
-
-        empties =
-            List.foldl (\_ ( last, acc ) -> ( last - 10, ( last - 10, 0.0 ) :: acc )) ( ts, [] ) inits
-                |> Tuple.second
-                |> List.reverse
-
-        update0 k stat hist =
-            case Dict.get k hist.entries of
-                Just stats_ ->
-                    let
-                        stats0 =
-                            ( ts, stat.value ) :: stats_
-
-                        stats1 =
-                            List.take historyEntries stats0
-
-                        es =
-                            Dict.insert k stats1 hist.entries
-                    in
-                    { hist | entries = es }
-
-                Nothing ->
-                    let
-                        stats_ =
-                            ( ts, stat.value ) :: empties
-
-                        es =
-                            Dict.insert k stats_ hist.entries
-                    in
-                    { hist | entries = es }
-    in
-    Dict.foldr update0 history stats
 
 
 subTicks : Model -> Sub Msg

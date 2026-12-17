@@ -1,8 +1,9 @@
-module Types exposing (Aggregation, AggregationForm, Command(..), FieldKey(..), Flags, Forms, Health, Model, Msg(..), Node, NodeState(..), RateLimit, Route(..), Stat, StatHistory, StatType(..), Storage, StorageForm, mkAggregations, mkNodes, mkRateLimits, mkStats, mkStorages, mkSuccess)
+module Types exposing (Aggregation, AggregationForm, Command(..), FieldKey(..), Flags, Forms, Health, Model, Msg(..), Node, NodeState(..), RateLimit, Route(..), Stat, StatType(..), Storage, StorageForm, mkAggregations, mkNodes, mkRateLimits, mkStats, mkStorages, mkSuccess)
 
 import Browser
 import Browser.Navigation
 import Dict
+import History exposing (History)
 import Http
 import Json.Decode exposing (Decoder, bool, field, float, int, list, map, map2, map3, map4, string)
 import Time exposing (Posix)
@@ -72,7 +73,7 @@ type alias Flags =
 type alias Model =
     { route : Route
     , key : Browser.Navigation.Key
-    , history : StatHistory
+    , history : History
     , stats : Dict.Dict String Stat
     , healths : List Health
     , liveMetric : String
@@ -104,12 +105,6 @@ type alias StorageForm =
     { name : String
     , pattern : String
     , retentions : String
-    }
-
-
-type alias StatHistory =
-    { lastTimestamp : Int
-    , entries : Dict.Dict String (List ( Int, Float ))
     }
 
 

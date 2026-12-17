@@ -115,7 +115,7 @@ viewLive : Model -> List (Html Msg)
 viewLive model =
     [ h2 [] [ text "Live" ]
     , div [ id "live", class "graph" ]
-        [ Dict.get model.liveMetric model.history.entries
+        [ Dict.get model.liveMetric model.history
             |> Maybe.withDefault []
             |> Chart.view model.liveMetric
         ]
