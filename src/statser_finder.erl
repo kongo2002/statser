@@ -54,6 +54,8 @@
 
 -type handler() :: local_handler() | remote_handler() | undefined.
 
+-export_type([handler/0]).
+
 -record(metric_file, {
     name :: binary(),
     file :: nonempty_string() | undefined,
