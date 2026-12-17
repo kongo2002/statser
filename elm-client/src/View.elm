@@ -207,7 +207,7 @@ viewNodes model =
                 actions =
                     case elem.self of
                         False ->
-                            [ a [ class "uk-icon-button", attribute "uk-icon" "ban", onClick (RemoveNode elem.node) ] [] ]
+                            [ iconButton "uk-icon-button" "ban" (RemoveNode elem.node) ]
 
                         True ->
                             []
@@ -232,12 +232,7 @@ viewNodes model =
             , onInput (SetField NodeNameKey)
             ]
             []
-        , a
-            [ class "uk-form-icon uk-form-icon-flip"
-            , attribute "uk-icon" "plus-circle"
-            , onClick AddNode
-            ]
-            []
+        , iconButton "uk-form-icon uk-form-icon-flip" "plus-circle" AddNode
         ]
     ]
 
@@ -271,12 +266,7 @@ viewAggregations model =
                 , td []
                     [ div [ class "uk-inline" ]
                         [ setFieldInput AggregationFactorKey "0.5"
-                        , a
-                            [ class "uk-form-icon uk-form-icon-flip"
-                            , attribute "uk-icon" "plus-circle"
-                            , onClick AddAggregation
-                            ]
-                            []
+                        , iconButton "uk-form-icon uk-form-icon-flip" "plus-circle" AddAggregation
                         ]
                     ]
                 ]
@@ -318,12 +308,7 @@ viewStorages model =
                 , td []
                     [ div [ class "uk-inline" ]
                         [ setFieldInput StorageRetentionsKey "60:1d"
-                        , a
-                            [ class "uk-form-icon uk-form-icon-flip"
-                            , attribute "uk-icon" "plus-circle"
-                            , onClick AddStorage
-                            ]
-                            []
+                        , iconButton "uk-form-icon uk-form-icon-flip" "plus-circle" AddStorage
                         ]
                     ]
                 ]
@@ -346,6 +331,11 @@ viewStorages model =
         , tbody [] rows
         ]
     ]
+
+
+iconButton : String -> String -> Msg -> Html Msg
+iconButton classes name msg =
+    button [ type_ "button", class classes, attribute "uk-icon" name, onClick msg ] []
 
 
 icon : String -> Html Msg
