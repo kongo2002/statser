@@ -213,10 +213,10 @@ prepare_metrics(Interval, Metrics, Services) ->
         fun
             ({K, V}) when is_number(V) ->
                 PerSecond = V / Interval * ?MILLIS_PER_SEC,
-                {[{name, K}, {value, PerSecond}, {type, counter}]};
+                #{name => K, value => PerSecond, type => counter};
             ({K, Vs}) when is_list(Vs) ->
                 Avg = statser_calc:safe_average(Vs),
-                {[{name, K}, {value, Avg}, {type, average}]}
+                #{name => K, value => Avg, type => average}
         end,
         maps:to_list(Metrics)
     ),
@@ -224,24 +224,22 @@ prepare_metrics(Interval, Metrics, Services) ->
     SrvHealth = lists:map(
         fun({K, V}) ->
             Good = (Now - V) < 120,
-            {[{name, K}, {timestamp, V}, {good, Good}]}
+            #{name => K, timestamp => V, good => Good}
         end,
         maps:to_list(Services)
     ),
 
     Health = [
-        {[{name, <<"health">>}, {good, true}, {timestamp, Now}]},
-        {[{name, <<"server">>}, {good, true}, {timestamp, Now}]}
+        #{name => <<"health">>, good => true, timestamp => Now},
+        #{name => <<"server">>, good => true, timestamp => Now}
     ],
 
-    jiffy:encode(
-        {[
-            {stats, Stats},
-            {timestamp, Now},
-            {interval, Interval},
-            {health, Health ++ SrvHealth}
-        ]}
-    ).
+    json:encode(#{
+        stats => Stats,
+        timestamp => Now,
+        interval => Interval,
+        health => Health ++ SrvHealth
+    }).
 
 notify(Subs, Interval, Metrics, Services) ->
     Json = prepare_metrics(Interval, Metrics, Services),

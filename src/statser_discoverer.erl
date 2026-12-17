@@ -308,12 +308,12 @@ persist_nodes(Ns, File) ->
     Nodes = maps:fold(
         fun
             (_Node, #node_info{state = me}, Xs) -> Xs;
-            (Node, _Info, Xs) -> [{[{<<"node">>, Node}]} | Xs]
+            (Node, _Info, Xs) -> [#{<<"node">> => Node} | Xs]
         end,
         [],
         Ns
     ),
-    Json = jiffy:encode(Nodes),
+    Json = json:encode(Nodes),
 
     case file:open(File, [write, binary, raw]) of
         {ok, IO} ->
@@ -351,18 +351,13 @@ load_nodes(File) ->
 
 load_nodes_from(IO) ->
     {ok, Data} = file:read(IO, 65536),
-    Decoded = jiffy:decode(Data),
+    Decoded = json:decode(Data),
 
     Ns = lists:flatmap(
         fun
-            ({Parts}) ->
-                case proplists:get_value(<<"node">>, Parts, undefined) of
-                    undefined ->
-                        [];
-                    Value ->
-                        Node = list_to_atom(binary_to_list(Value)),
-                        [#node_info{node = Node}]
-                end;
+            (#{<<"node">> := Value}) ->
+                Node = list_to_atom(binary_to_list(Value)),
+                [#node_info{node = Node}];
             (_Invalid) ->
                 []
         end,

@@ -7,7 +7,6 @@
         kernel,
         stdlib,
         yamerl,
-        jiffy,
         elli
     ]},
     {env, []},

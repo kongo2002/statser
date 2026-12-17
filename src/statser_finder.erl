@@ -614,25 +614,25 @@ convert_metric(#metric_file{name = Name, handler = Handler}, Path, false) ->
 convert_metric(#metric_file{name = Name}, Path, true) ->
     Path0 = to_path(Name, Path),
     Node =
-        {[
-            {<<"leaf">>, true},
-            {<<"allowChildren">>, false},
-            {<<"expandable">>, false},
-            {<<"text">>, Name},
-            {<<"id">>, Path0}
-        ]},
+        #{
+            <<"leaf">> => true,
+            <<"allowChildren">> => false,
+            <<"expandable">> => false,
+            <<"text">> => Name,
+            <<"id">> => Path0
+        },
     {Name, Node}.
 
 convert_dir(#metric_dir{name = Name}, Path) ->
     Path0 = to_path(Name, Path),
     Node =
-        {[
-            {<<"leaf">>, false},
-            {<<"allowChildren">>, true},
-            {<<"expandable">>, true},
-            {<<"text">>, Name},
-            {<<"id">>, Path0}
-        ]},
+        #{
+            <<"leaf">> => false,
+            <<"allowChildren">> => true,
+            <<"expandable">> => true,
+            <<"text">> => Name,
+            <<"id">> => Path0
+        },
     {Name, Node}.
 
 to_path(Name, Path) ->

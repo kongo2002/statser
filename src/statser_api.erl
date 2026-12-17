@@ -166,10 +166,10 @@ adjust_datapoints(Series, MaxDataPoints) ->
 
 format_to_json(#series{target = Target, values = DataPoints}) ->
     Points = lists:map(fun({TS, Value}) -> [Value, TS] end, DataPoints),
-    {[
-        {<<"target">>, Target},
-        {<<"datapoints">>, Points}
-    ]}.
+    #{
+        <<"target">> => Target,
+        <<"datapoints">> => Points
+    }.
 
 process_target(Target, From, Until, Now, MaxPoints) ->
     ?LOG_DEBUG("render request for target ~p [~p - ~p] [~w]", [Target, From, Until, MaxPoints]),
@@ -230,7 +230,7 @@ get_or_fallback(Key, List, Default) ->
 
 format(Output, _Format) ->
     % XXX: support multiple output formats?
-    jiffy:encode(Output).
+    json:encode(Output).
 
 parse_time(<<"now">>, Now) -> Now;
 parse_time(<<"-", Relative/binary>>, Now) -> parse_time(Relative, Now, relative);

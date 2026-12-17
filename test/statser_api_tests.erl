@@ -81,8 +81,7 @@ non_empty_list([]) -> false.
 send_and_request_datapoints(Metric, Value) ->
     test_util:send_metric(Metric, Value),
     timer:sleep(100),
-    [{Values}] = render_request([Metric]),
-    DataPoints = proplists:get_value(<<"datapoints">>, Values),
+    [#{<<"datapoints">> := DataPoints}] = render_request([Metric]),
     DataPoints.
 
 get_request(Path) ->
@@ -99,12 +98,12 @@ form_post_request(Path, Body) ->
 metrics_request(Path) ->
     Url = "/metrics?query=" ++ Path,
     {{_, 200, "OK"}, _, Body} = get_request(Url),
-    jiffy:decode(Body).
+    json:decode(list_to_binary(Body)).
 
 render_request(Targets) ->
     Ts0 = lists:map(fun(T) -> "target=" ++ T end, Targets),
     Ts = lists:flatten(lists:join("&", Ts0 ++ ["from=-15min"])),
     {{_, 200, "OK"}, _, Body} = form_post_request("/render", Ts),
-    jiffy:decode(Body).
+    json:decode(list_to_binary(Body)).
 
 -endif.

@@ -15,7 +15,7 @@
     with_tempfile/1
 ]).
 
--define(DEFAULT_APPS, [xmerl, yamerl, jiffy, elli]).
+-define(DEFAULT_APPS, [xmerl, yamerl, elli]).
 
 -record(test_ctx, {
     tempdir :: nonempty_string()

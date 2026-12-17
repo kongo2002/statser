@@ -161,7 +161,7 @@ parse_rate_limits(Limits) when is_list(Limits) ->
 parse_rate_limits(_Limits) ->
     {error, <<"expecting list of rate limits">>}.
 
-parse_rate_limit({Limit}) when is_list(Limit) ->
+parse_rate_limit(Limit) when is_map(Limit) ->
     Vs = [
         get_non_empty(<<"type">>, Limit),
         get_number(<<"limit">>, Limit, error)
@@ -185,19 +185,19 @@ parse_rate_limit(_Limit) ->
 
 rate_limits_to_json(#rate_limit_config{creates_per_sec = Creates, updates_per_sec = Updates}) ->
     Limits = [
-        {[
-            {<<"type">>, <<"create">>},
-            {<<"limit">>, Creates}
-        ]},
-        {[
-            {<<"type">>, <<"update">>},
-            {<<"limit">>, Updates}
-        ]}
+        #{
+            <<"type">> => <<"create">>,
+            <<"limit">> => Creates
+        },
+        #{
+            <<"type">> => <<"update">>,
+            <<"limit">> => Updates
+        }
     ],
     json(Limits).
 
-parse_node_info({Nodes}) when is_list(Nodes) ->
-    case proplists:get_value(<<"node">>, Nodes) of
+parse_node_info(Nodes) when is_map(Nodes) ->
+    case maps:get(<<"node">>, Nodes, undefined) of
         undefined ->
             {error, <<"missing 'node'">>};
         Node when is_binary(Node) ->
@@ -225,29 +225,28 @@ prepare_storage(#storage_definition{name = Name, raw = Raw, retentions = Rs}) ->
         end,
         Rs
     ),
-    {[
-        {<<"name">>, list_to_binary(Name)},
-        {<<"pattern">>, list_to_binary(Raw)},
-        {<<"retentions">>, Retentions}
-    ]}.
+    #{
+        <<"name">> => list_to_binary(Name),
+        <<"pattern">> => list_to_binary(Raw),
+        <<"retentions">> => Retentions
+    }.
 
 prepare_aggregation(#aggregation_definition{name = Name, raw = Raw, aggregation = Agg, factor = Factor}) ->
-    {[
-        {<<"name">>, list_to_binary(Name)},
-        {<<"pattern">>, list_to_binary(Raw)},
-        {<<"aggregation">>, Agg},
-        {<<"factor">>, Factor}
-    ]}.
+    #{
+        <<"name">> => list_to_binary(Name),
+        <<"pattern">> => list_to_binary(Raw),
+        <<"aggregation">> => Agg,
+        <<"factor">> => Factor
+    }.
 
 parse_json_of(Body, Func) ->
-    try
-        Json = jiffy:decode(Body),
-        Func(Json)
+    try json:decode(Body) of
+        Json -> Func(Json)
     catch
-        _Error -> {error, <<"malformed JSON">>}
+        error:_ -> {error, <<"malformed JSON">>}
     end.
 
-storage_from_json({Json}) when is_list(Json) ->
+storage_from_json(Json) when is_map(Json) ->
     Vs = [
         get_non_empty(<<"name">>, Json),
         get_non_empty(<<"pattern">>, Json),
@@ -278,7 +277,7 @@ storage_from_json({Json}) when is_list(Json) ->
 storage_from_json(_Invalid) ->
     {error, <<"invalid JSON">>}.
 
-aggregation_from_json({Json}) when is_list(Json) ->
+aggregation_from_json(Json) when is_map(Json) ->
     Vs = [
         get_non_empty(<<"name">>, Json),
         get_non_empty(<<"pattern">>, Json),
@@ -324,7 +323,7 @@ validate(Values) ->
     ).
 
 get_string_list(Key, Input) ->
-    case proplists:get_value(Key, Input, error) of
+    case maps:get(Key, Input, error) of
         error ->
             error;
         [] ->
@@ -337,7 +336,7 @@ get_string_list(Key, Input) ->
     end.
 
 get_non_empty(Key, Input) ->
-    case proplists:get_value(Key, Input, error) of
+    case maps:get(Key, Input, error) of
         [] -> error;
         <<>> -> error;
         Value when is_binary(Value) -> binary_to_list(Value);
@@ -345,7 +344,7 @@ get_non_empty(Key, Input) ->
     end.
 
 get_number(Key, Input, Default) ->
-    case proplists:get_value(Key, Input, Default) of
+    case maps:get(Key, Input, Default) of
         Value when is_number(Value) -> Value;
         _Otherwise -> error
     end.
@@ -358,26 +357,26 @@ connection_state(_State) -> disconnected.
 node_to_json(#node_info{node = Node, state = State}) ->
     IsSelf = State == me,
 
-    {[
-        {<<"node">>, Node},
-        {<<"state">>, connection_state(State)},
-        {<<"self">>, IsSelf}
-    ]}.
+    #{
+        <<"node">> => Node,
+        <<"state">> => connection_state(State),
+        <<"self">> => IsSelf
+    }.
 
 bad_request(Error) ->
     ErrorData =
-        {[
-            {<<"success">>, false},
-            {<<"message">>, Error}
-        ]},
-    {400, ?DEFAULT_HEADERS_CORS, jiffy:encode(ErrorData)}.
+        #{
+            <<"success">> => false,
+            <<"message">> => Error
+        },
+    {400, ?DEFAULT_HEADERS_CORS, json:encode(ErrorData)}.
 
 json(Data) ->
-    Json = jiffy:encode(Data),
+    Json = json:encode(Data),
     {200, ?DEFAULT_HEADERS_CORS, Json}.
 
 ok() ->
-    json({[{<<"success">>, true}]}).
+    json(#{<<"success">> => true}).
 
 %%
 %% TESTS
@@ -387,48 +386,48 @@ ok() ->
 
 storage_from_json_test_() ->
     [
-        ?_assertEqual(error, storage_from_json({[{<<"name">>, <<"test">>}]})),
+        ?_assertEqual(error, storage_from_json(#{<<"name">> => <<"test">>})),
         ?_assertEqual(
             {error, <<"invalid pattern expression">>},
             storage_from_json(
-                {[
-                    {<<"name">>, <<"test">>},
-                    {<<"pattern">>, <<"**">>},
-                    {<<"retentions">>, [<<"60:7d">>]}
-                ]}
+                #{
+                    <<"name">> => <<"test">>,
+                    <<"pattern">> => <<"**">>,
+                    <<"retentions">> => [<<"60:7d">>]
+                }
             )
         ),
         ?_assertMatch(
             #storage_definition{},
             storage_from_json(
-                {[
-                    {<<"name">>, <<"test">>},
-                    {<<"pattern">>, <<"abc">>},
-                    {<<"retentions">>, [<<"60:7d">>]}
-                ]}
+                #{
+                    <<"name">> => <<"test">>,
+                    <<"pattern">> => <<"abc">>,
+                    <<"retentions">> => [<<"60:7d">>]
+                }
             )
         )
     ].
 
 aggregation_from_json_test_() ->
     [
-        ?_assertEqual(error, aggregation_from_json({[{<<"name">>, <<"test">>}]})),
+        ?_assertEqual(error, aggregation_from_json(#{<<"name">> => <<"test">>})),
         ?_assertEqual(
             {error, <<"invalid pattern expression">>},
             aggregation_from_json(
-                {[
-                    {<<"name">>, <<"test">>},
-                    {<<"pattern">>, <<"**">>}
-                ]}
+                #{
+                    <<"name">> => <<"test">>,
+                    <<"pattern">> => <<"**">>
+                }
             )
         ),
         ?_assertMatch(
             #aggregation_definition{},
             aggregation_from_json(
-                {[
-                    {<<"name">>, <<"test">>},
-                    {<<"pattern">>, <<"abc">>}
-                ]}
+                #{
+                    <<"name">> => <<"test">>,
+                    <<"pattern">> => <<"abc">>
+                }
             )
         )
     ].
@@ -436,18 +435,18 @@ aggregation_from_json_test_() ->
 parse_rate_limit_test_() ->
     [
         ?_assertEqual({error, <<"invalid rate limit given">>}, parse_rate_limit([])),
-        ?_assertEqual(error, parse_rate_limit({[]})),
-        ?_assertEqual(error, parse_rate_limit({[{<<"type">>, <<"smth">>}]})),
-        ?_assertEqual(error, parse_rate_limit({[{<<"type">>, <<"create">>}]})),
-        ?_assertEqual({create, 1}, parse_rate_limit({[{<<"type">>, <<"create">>}, {<<"limit">>, 1}]})),
-        ?_assertEqual({update, 24}, parse_rate_limit({[{<<"type">>, <<"update">>}, {<<"limit">>, 24}]})),
+        ?_assertEqual(error, parse_rate_limit(#{})),
+        ?_assertEqual(error, parse_rate_limit(#{<<"type">> => <<"smth">>})),
+        ?_assertEqual(error, parse_rate_limit(#{<<"type">> => <<"create">>})),
+        ?_assertEqual({create, 1}, parse_rate_limit(#{<<"type">> => <<"create">>, <<"limit">> => 1})),
+        ?_assertEqual({update, 24}, parse_rate_limit(#{<<"type">> => <<"update">>, <<"limit">> => 24})),
         ?_assertEqual(
             {error, <<"expecting positive integer">>},
-            parse_rate_limit({[{<<"type">>, <<"update">>}, {<<"limit">>, -4}]})
+            parse_rate_limit(#{<<"type">> => <<"update">>, <<"limit">> => -4})
         ),
         ?_assertEqual(
             {error, <<"expecting positive integer">>},
-            parse_rate_limit({[{<<"type">>, <<"update">>}, {<<"limit">>, 21.22}]})
+            parse_rate_limit(#{<<"type">> => <<"update">>, <<"limit">> => 21.22})
         )
     ].
 
