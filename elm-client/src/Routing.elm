@@ -15,11 +15,6 @@ control =
     "#control"
 
 
-login : String
-login =
-    "#login"
-
-
 settings : String
 settings =
     "#settings"
@@ -33,9 +28,6 @@ routeToPath route =
 
         Types.Control ->
             control
-
-        Types.Login ->
-            login
 
         Types.Settings ->
             settings
@@ -67,9 +59,6 @@ matchers =
 
                 Just "settings" ->
                     Types.Settings
-
-                Just "login" ->
-                    Types.Login
 
                 _ ->
                     Types.Dashboard

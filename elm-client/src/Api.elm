@@ -126,9 +126,6 @@ fetch route =
         Settings ->
             [ fetchRateLimits ]
 
-        _ ->
-            []
-
 
 fetchMetrics : Cmd Msg
 fetchMetrics =

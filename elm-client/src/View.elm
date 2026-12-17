@@ -64,10 +64,6 @@ content model =
         Settings ->
             viewSettings model
 
-        Login ->
-            -- TODO: implement login view
-            viewDashboard model
-
 
 viewLead : Html Msg
 viewLead =
@@ -428,9 +424,5 @@ viewNavigation model =
                 , link "control" Control
                 , link "settings" Settings
                 ]
-            ]
-        , div [ class "uk-navbar-right" ]
-            [ ul [ class "uk-navbar-nav" ]
-                [ link "login" Login ]
             ]
         ]

@@ -46,7 +46,6 @@ type Route
     = Dashboard
     | Control
     | Settings
-    | Login
 
 
 type
