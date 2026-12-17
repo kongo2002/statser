@@ -43,7 +43,7 @@ be solved in a distributed erlang-powered application.
 
 ### Requirements
 
-* erlang OTP >= 20
+* erlang OTP >= 27
   * xmerl
 * node-js *(for client only)*
 
