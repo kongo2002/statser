@@ -20,6 +20,7 @@
 
 -behaviour(gen_server).
 
+-include_lib("kernel/include/logger.hrl").
 -include("statser.hrl").
 
 %% API
@@ -92,7 +93,7 @@ get_nodes() ->
 %% @end
 %%--------------------------------------------------------------------
 init([]) ->
-    lager:debug("starting discoverer at ~p", [self()]),
+    ?LOG_DEBUG("starting discoverer at ~p", [self()]),
 
     % put ourselves into the nodes as well
     Me = #node_info{node=node(), last_seen=statser_util:seconds(), state=me},
@@ -118,13 +119,13 @@ init([]) ->
 %% @end
 %%--------------------------------------------------------------------
 handle_call({connect, Node}, _From, State) ->
-    lager:info("trying to connect to node ~p", [Node]),
+    ?LOG_INFO("trying to connect to node ~p", [Node]),
 
     {Reply, State0} = try_connect(Node, State),
     {reply, Reply, State0};
 
 handle_call({disconnect, Node}, _From, State) ->
-    lager:info("disconnecting from node ~p", [Node]),
+    ?LOG_INFO("disconnecting from node ~p", [Node]),
 
     {Reply, State0} = try_disconnect(Node, State),
     {reply, Reply, State0};
@@ -152,7 +153,7 @@ handle_cast(prepare, State) ->
     statser_event:start_link(fun on_event/1),
 
     KnownNodes = load_nodes(),
-    lager:info("discoverer: loaded ~p configured nodes from persisted '~s' file",
+    ?LOG_INFO("discoverer: loaded ~p configured nodes from persisted '~s' file",
                [maps:size(KnownNodes), ?PERSIST_FILE]),
 
     DiscoveryDelay = 2 * ?MILLIS_PER_SEC,
@@ -174,12 +175,12 @@ handle_cast({publish, connect, Node}, State) ->
     % publish current node set to everyone but `Node`
     maps:fold(fun(K, _Info, _) when K /= Node ->
                       % publish the connection to all other known nodes
-                      lager:info("publishing ~p to ~p [connect]", [Node, K]),
+                      ?LOG_INFO("publishing ~p to ~p [connect]", [Node, K]),
                       {statser_discoverer, K} ! {connect, Node},
 
                       % moreover we publish all remaining known nodes as well
                       % this is interesting for new nodes only
-                      lager:info("publishing ~p to ~p [connect]", [K, Node]),
+                      ?LOG_INFO("publishing ~p to ~p [connect]", [K, Node]),
                       {statser_discoverer, Node} ! {connect, K};
                  (_, _, _) -> ok
               end, ok, State#state.nodes),
@@ -190,7 +191,7 @@ handle_cast({publish, disconnect, Node}, State) ->
     maps:fold(fun(_, #node_info{state=me}, _) -> ok;
                  (K, _Info, _) when K /= Node ->
                       % publish the disconnect to all other known nodes
-                      lager:info("publishing ~p to ~p [disconnect]", [Node, K]),
+                      ?LOG_INFO("publishing ~p to ~p [disconnect]", [Node, K]),
                       {statser_discoverer, K} ! {disconnect, Node};
                  (_, _, _) -> ok
               end, ok, State#state.nodes),
@@ -228,13 +229,13 @@ handle_info({disconnect, Node}, State) ->
     {noreply, State0};
 
 handle_info(persist, State) ->
-    lager:debug("persisting known nodes now"),
+    ?LOG_DEBUG("persisting known nodes now"),
     persist_nodes(State#state.nodes),
 
     {noreply, State#state{persist_timer=undefined}};
 
 handle_info(Info, State) ->
-    lager:warning("discoverer: unhandled message ~p", [Info]),
+    ?LOG_WARNING("discoverer: unhandled message ~p", [Info]),
     {noreply, State}.
 
 %%--------------------------------------------------------------------
@@ -307,7 +308,7 @@ persist_nodes(Ns, File) ->
         {ok, IO} ->
             try
                 ok = file:write(IO, Json),
-                lager:info("successfully persisted ~p entries to nodes file", [length(Nodes)]),
+                ?LOG_INFO("successfully persisted ~p entries to nodes file", [length(Nodes)]),
                 ok
             after file:close(IO)
             end;
@@ -331,7 +332,7 @@ load_nodes(File) ->
             % file does not exist -> this is totally alright
             maps:new();
         Error ->
-            lager:warning("error on loading nodes file: ~p", [Error]),
+            ?LOG_WARNING("error on loading nodes file: ~p", [Error]),
             maps:new()
     end.
 
@@ -355,7 +356,7 @@ load_nodes_from(IO) ->
 try_connect(Node, #state{nodes=Ns} = State) ->
     case maps:find(Node, Ns) of
         {ok, #node_info{state=connected}} ->
-            lager:debug("node ~p is already connected", [Node]),
+            ?LOG_DEBUG("node ~p is already connected", [Node]),
             {true, State};
         {ok, #node_info{state=me}} ->
             % there is no reason to connect to ourselves
@@ -364,7 +365,7 @@ try_connect(Node, #state{nodes=Ns} = State) ->
             % this is either a new node or a (still) disconnected one
             case net_kernel:connect_node(Node) of
                 true ->
-                    lager:info("successfully connected to node ~p", [Node]),
+                    ?LOG_INFO("successfully connected to node ~p", [Node]),
                     Info = #node_info{node=Node,
                                       state=connected,
                                       last_seen=statser_util:seconds()},
@@ -374,10 +375,10 @@ try_connect(Node, #state{nodes=Ns} = State) ->
 
                     {true, schedule_persist_timer(State#state{nodes=Ns0})};
                 false ->
-                    lager:warning("connecting to node ~p failed", [Node]),
+                    ?LOG_WARNING("connecting to node ~p failed", [Node]),
                     {false, State};
                 ignored ->
-                    lager:warning("connecting to node ~p failed - local node not alive", [Node]),
+                    ?LOG_WARNING("connecting to node ~p failed - local node not alive", [Node]),
                     {ignored, State}
             end
     end.
@@ -391,11 +392,11 @@ try_disconnect(Node, #state{nodes=Ns} = State) ->
 
             case erlang:disconnect_node(Node) of
                 true ->
-                    lager:info("successfully disconnected from node ~p", [Node]);
+                    ?LOG_INFO("successfully disconnected from node ~p", [Node]);
                 false ->
-                    lager:info("disconnection from node ~p failed", [Node]);
+                    ?LOG_INFO("disconnection from node ~p failed", [Node]);
                 ignored ->
-                    lager:info("disconnection from node ~p failed - local node is not alive", [Node])
+                    ?LOG_INFO("disconnection from node ~p failed - local node is not alive", [Node])
             end,
 
             % publish disconnect event
@@ -406,7 +407,7 @@ try_disconnect(Node, #state{nodes=Ns} = State) ->
         {ok, _Info} ->
             % disconnecting from ourselves is equivalent to disconnecting
             % from all known nodes
-            lager:info("disconnecting ourselves from known nodes"),
+            ?LOG_INFO("disconnecting ourselves from known nodes"),
 
             Ns0 = maps:fold(fun(K, #node_info{state=S}, Nss) when S /= me ->
                                     {statser_discoverer, K} ! {disconnect, Node},

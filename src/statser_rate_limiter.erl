@@ -20,6 +20,7 @@
 -include_lib("eunit/include/eunit.hrl").
 -endif.
 
+-include_lib("kernel/include/logger.hrl").
 -include("statser.hrl").
 
 %% API
@@ -72,7 +73,7 @@ change_limit(Type, Limit) ->
 %% @end
 %%--------------------------------------------------------------------
 init([Type, Name, LimitPerSec]) ->
-    lager:info("starting rate limiter [~w] with limit ~w/sec", [Type, LimitPerSec]),
+    ?LOG_INFO("starting rate limiter [~w] with limit ~w/sec", [Type, LimitPerSec]),
 
     % we want to distribute the `refill` as evenly as possible
     % that's why we calculate the rate limit to a minimum interval of 100 ms
@@ -132,10 +133,10 @@ handle_cast({drain, Reply, To}, State) ->
 handle_cast({change_limit, LimitRequest}, #state{interval=Interval, limit=Limit} = State) ->
     case to_millis_interval(LimitRequest) of
         {Interval, Limit} ->
-            lager:debug("rate-limiter [~s]: limit change request to ~p/sec does not change", [State#state.name, LimitRequest]),
+            ?LOG_DEBUG("rate-limiter [~s]: limit change request to ~p/sec does not change", [State#state.name, LimitRequest]),
             {noreply, State};
         {ChangedInterval, ChangedLimit} ->
-            lager:info("rate-limiter [~s]: limit change request to ~p/sec", [State#state.name, LimitRequest]),
+            ?LOG_INFO("rate-limiter [~s]: limit change request to ~p/sec", [State#state.name, LimitRequest]),
             {noreply, State#state{interval=ChangedInterval, limit=ChangedLimit}}
     end;
 
@@ -176,7 +177,7 @@ handle_info(health, #state{name=Name} = State) ->
     {noreply, State};
 
 handle_info(Info, State) ->
-    lager:warning("rate-limiter: unhandled message ~p", [Info]),
+    ?LOG_WARNING("rate-limiter: unhandled message ~p", [Info]),
     {noreply, State}.
 
 %%--------------------------------------------------------------------
@@ -191,7 +192,7 @@ handle_info(Info, State) ->
 %% @end
 %%--------------------------------------------------------------------
 terminate(_Reason, State) ->
-    lager:info("terminating rate limiter at ~w", [self()]),
+    ?LOG_INFO("terminating rate limiter at ~w", [self()]),
     erlang:cancel_timer(State#state.timer, [{async, true}]),
     ok.
 

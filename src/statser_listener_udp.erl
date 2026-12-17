@@ -20,6 +20,7 @@
 -include_lib("eunit/include/eunit.hrl").
 -endif.
 
+-include_lib("kernel/include/logger.hrl").
 -include("statser.hrl").
 
 %% API
@@ -71,7 +72,7 @@ start_link(Config) ->
 %% @end
 %%--------------------------------------------------------------------
 init(#udp_config{port=Port, interval=Interval} = Config) ->
-    lager:info("starting UDP listener at port ~w with flush interval ~w ms", [Port, Interval]),
+    ?LOG_INFO("starting UDP listener at port ~w with flush interval ~w ms", [Port, Interval]),
 
     Filters = statser_config:get_metric_filters(),
     gen_server:cast(self(), accept),
@@ -115,7 +116,7 @@ handle_cast(accept, #state{config=Config} = State) ->
     Self = self(),
     Port = Config#udp_config.port,
     {ok, Socket} = gen_udp:open(Port, [binary, {active, false}, {recbuf, ?UDP_RECEIVE_BUFFER}]),
-    lager:info("UDP listener opened port at ~w [~p]", [Port, Socket]),
+    ?LOG_INFO("UDP listener opened port at ~w [~p]", [Port, Socket]),
 
     % TODO: handle exit/failure
     spawn_link(?MODULE, listen, [Self, Socket]),
@@ -143,7 +144,7 @@ handle_info({msg, Binary}, State) ->
     {noreply, NewState};
 
 handle_info(prune, #state{config=Config} = State) ->
-    lager:debug("udp: start pruning entries"),
+    ?LOG_DEBUG("udp: start pruning entries"),
 
     PruneAfterSecs = Config#udp_config.prune_after div ?MILLIS_PER_SEC,
     PruneBefore = statser_util:seconds() - PruneAfterSecs,
@@ -153,7 +154,7 @@ handle_info(prune, #state{config=Config} = State) ->
     Gauges = maps:filter(fun(_, {TS, _}) -> TS > PruneBefore end, State#state.gauges),
     Sets = maps:filter(fun(_, {TS, _}) -> TS > PruneBefore end, State#state.sets),
 
-    lager:debug("udp: finished pruning entries"),
+    ?LOG_DEBUG("udp: finished pruning entries"),
 
     State0 = State#state{counters=Counters,
                          timers=Timers,
@@ -227,7 +228,7 @@ handle_info(_Info, State) ->
 %% @end
 %%--------------------------------------------------------------------
 terminate(_Reason, #state{flush_timer=FTimer, prune_timer=PTimer}) ->
-    lager:info("terminating UDP listener service at ~w", [self()]),
+    ?LOG_INFO("terminating UDP listener service at ~w", [self()]),
     erlang:cancel_timer(FTimer, [{async, true}]),
     erlang:cancel_timer(PTimer, [{async, true}]),
     ok.
@@ -296,7 +297,7 @@ std_err(Mean, Value) ->
 
 
 handle(Packet, State) ->
-    lager:debug("handle UDP packet: ~p", [Packet]),
+    ?LOG_DEBUG("handle UDP packet: ~p", [Packet]),
 
     case handle_packet(Packet, State) of
         {ok, Updated} ->
@@ -356,20 +357,20 @@ handle_metric(State, Metric, [Value, Type, <<"@", Sampling/binary>>]) ->
     handle_metric(State, Metric, statser_util:to_number(Value), Type, Sample);
 
 handle_metric(_State, Metric, Invalid) ->
-    lager:debug("invalid metric received: ~p - ~p", [Metric, Invalid]),
+    ?LOG_DEBUG("invalid metric received: ~p - ~p", [Metric, Invalid]),
     error.
 
 
 handle_metric(_State, _Metric, error, _Type, _Sample) ->
-    lager:debug("invalid value specified"),
+    ?LOG_DEBUG("invalid value specified"),
     error;
 
 handle_metric(_State, _Metric, _Value, _Type, error) ->
-    lager:debug("invalid sample specified"),
+    ?LOG_DEBUG("invalid sample specified"),
     error;
 
 handle_metric(State, Metric, {ok, Value}, <<"c">>, {ok, Sample}) ->
-    lager:debug("handle counter: ~p:~w [sample ~w]", [Metric, Value, Sample]),
+    ?LOG_DEBUG("handle counter: ~p:~w [sample ~w]", [Metric, Value, Sample]),
 
     Now = statser_util:seconds(),
     Counters0 = State#state.counters,
@@ -379,7 +380,7 @@ handle_metric(State, Metric, {ok, Value}, <<"c">>, {ok, Sample}) ->
     {ok, State#state{counters=Counters}};
 
 handle_metric(State, Metric, {ok, Value}, <<"ms">>, {ok, Sample}) ->
-    lager:debug("handle timer: ~p:~w [sample ~w]", [Metric, Value, Sample]),
+    ?LOG_DEBUG("handle timer: ~p:~w [sample ~w]", [Metric, Value, Sample]),
 
     Now = statser_util:seconds(),
     Inc = 1 / Sample,
@@ -390,7 +391,7 @@ handle_metric(State, Metric, {ok, Value}, <<"ms">>, {ok, Sample}) ->
     {ok, State#state{timers=Timers}};
 
 handle_metric(State, Metric, {ok, Mod, Value}, <<"g">>, _Sample) ->
-    lager:debug("handle gauge: ~p:~w ~w", [Metric, Mod, Value]),
+    ?LOG_DEBUG("handle gauge: ~p:~w ~w", [Metric, Mod, Value]),
 
     Now = statser_util:seconds(),
     {Update, Initial} =
@@ -406,7 +407,7 @@ handle_metric(State, Metric, {ok, Mod, Value}, <<"g">>, _Sample) ->
     {ok, State#state{gauges=Gauges}};
 
 handle_metric(State, Metric, {ok, Value}, <<"s">>, _Sample) ->
-    lager:debug("handle set: ~p:~w", [Metric, Value]),
+    ?LOG_DEBUG("handle set: ~p:~w", [Metric, Value]),
 
     Now = statser_util:seconds(),
     Sets0 = State#state.sets,
@@ -416,7 +417,7 @@ handle_metric(State, Metric, {ok, Value}, <<"s">>, _Sample) ->
     {ok, State#state{sets=Sets}};
 
 handle_metric(_State, _Metric, _Value, Type, _Sample) ->
-    lager:debug("invalid metric type specified: ~p [supported: c, ms, g, s]", [Type]),
+    ?LOG_DEBUG("invalid metric type specified: ~p [supported: c, ms, g, s]", [Type]),
     error.
 
 

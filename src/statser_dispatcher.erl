@@ -16,6 +16,7 @@
 
 -behaviour(gen_server).
 
+-include_lib("kernel/include/logger.hrl").
 -include("statser.hrl").
 
 %% API
@@ -80,7 +81,7 @@ fetch(Path, From, Until, Now) ->
 %% @end
 %%--------------------------------------------------------------------
 init([]) ->
-    lager:info("starting remote dispatcher at ~p", [self()]),
+    ?LOG_INFO("starting remote dispatcher at ~p", [self()]),
     {ok, #state{}}.
 
 %%--------------------------------------------------------------------

@@ -18,6 +18,7 @@
 -include_lib("eunit/include/eunit.hrl").
 -endif.
 
+-include_lib("kernel/include/logger.hrl").
 -include("statser.hrl").
 
 -export([create/2,
@@ -308,7 +309,7 @@ validate_archives(Archives) ->
     case validate_archives(Archives, []) of
         error -> error;
         [] ->
-            lager:error("invalid archives: no valid archive format found"),
+            ?LOG_ERROR("invalid archives: no valid archive format found"),
             error;
         As ->
             ByPrecision = fun(A, B) -> A#whisper_archive.seconds =< B#whisper_archive.seconds end,
@@ -341,14 +342,14 @@ validate_archives([{Seconds, Points} | As], Res) when Seconds > 0 andalso Points
     PrecisionExists = fun(A) -> A#whisper_archive.seconds == Seconds end,
     case lists:any(PrecisionExists, Res) of
         true ->
-            lager:error("invalid archive: archive with precision of ~p seconds already exists", [Seconds]),
+            ?LOG_ERROR("invalid archive: archive with precision of ~p seconds already exists", [Seconds]),
             error;
         false ->
             validate_archives(As, [Archive | Res])
     end;
 validate_archives([], Res) -> Res;
 validate_archives(_, _) ->
-    lager:error("invalid archive format: interval and points must be greater than 0"),
+    ?LOG_ERROR("invalid archive format: interval and points must be greater than 0"),
     error.
 
 
@@ -394,7 +395,7 @@ read_point(IO) ->
         {ok, <<Interval:32/integer-unsigned-big, Value:64/float-big>>} ->
             {Interval, Value};
         Unexpected ->
-            lager:error("read unexpected data point: ~p", [Unexpected]),
+            ?LOG_ERROR("read unexpected data point: ~p", [Unexpected]),
             error
     end.
 
@@ -408,7 +409,7 @@ write_at(IO, Point, Offset) ->
     case file:position(IO, {bof, Offset}) of
         {ok, _Position} -> file:write(IO, Point);
         Error ->
-            lager:error("write_at failed at offset ~w [~p]", [Offset, Point]),
+            ?LOG_ERROR("write_at failed at offset ~w [~p]", [Offset, Point]),
             Error
     end.
 
@@ -540,13 +541,13 @@ write_consecutive_points(IO, Archive, BaseInterval, Points) ->
     ArchiveEnd = Archive#whisper_archive.offset + Archive#whisper_archive.size,
     BytesOverlap = (Position + Length) - ArchiveEnd,
     if BytesOverlap > 0 ->
-           lager:debug("point-seq of len ~w overlaps by ~w bytes: ~p", [Length, BytesOverlap, Points]),
+           ?LOG_DEBUG("point-seq of len ~w overlaps by ~w bytes: ~p", [Length, BytesOverlap, Points]),
            FirstPart = binary:part(Bytes, 0, Length - BytesOverlap),
            ok = write_at(IO, FirstPart, Position),
            LastPart = binary:part(Bytes, byte_size(Bytes), -BytesOverlap),
            ok = write_at(IO, LastPart, Archive#whisper_archive.offset);
        true ->
-           lager:debug("writing point-seq of len ~w: ~p", [Length, Points]),
+           ?LOG_DEBUG("writing point-seq of len ~w: ~p", [Length, Points]),
            ok = write_at(IO, Bytes, Position)
     end.
 
@@ -683,7 +684,7 @@ propagate_lower_archives(IO, Header, TimeStamp, Higher, [Lower | Ls]) ->
 
     {CollectedValues, NumPoints} = collect_series_values(Higher, LowerStart, Series),
 
-    lager:debug("read series: ~p [~p points]", [CollectedValues, NumPoints]),
+    ?LOG_DEBUG("read series: ~p [~p points]", [CollectedValues, NumPoints]),
 
     WroteAggregate = write_propagated_values(IO, Header, Lower, LowerStart, CollectedValues, NumPoints),
     if
@@ -713,7 +714,7 @@ write_propagated_values(IO, Header, Lower, LowerInterval, Values, NumPoints) ->
                 null ->
                     false;
                 AggValue ->
-                    lager:debug("calculated aggregate [~p] ~p [values ~p]", [AggType, AggValue, Values]),
+                    ?LOG_DEBUG("calculated aggregate [~p] ~p [values ~p]", [AggType, AggValue, Values]),
                     Point = data_point(LowerInterval, AggValue),
                     {BaseInterval, _} = point_at(IO, Lower#whisper_archive.offset),
                     Offset = get_data_point_offset(Lower, LowerInterval, BaseInterval),
@@ -742,7 +743,7 @@ write_point(IO, Header, Value, TimeStamp) ->
     MaxRetention = Header#whisper_metadata.retention,
     if
         TimeDiff >= MaxRetention, TimeDiff < 0 ->
-            lager:error("timestamp ~p is not covered by any archive of ~p", [TimeStamp, Header]),
+            ?LOG_ERROR("timestamp ~p is not covered by any archive of ~p", [TimeStamp, Header]),
             error;
         true ->
             % find highest precision and lower archives to update

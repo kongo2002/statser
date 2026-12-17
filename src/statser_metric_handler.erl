@@ -18,6 +18,7 @@
 -include_lib("eunit/include/eunit.hrl").
 -endif.
 
+-include_lib("kernel/include/logger.hrl").
 -include("statser.hrl").
 
 -behaviour(gen_server).
@@ -92,7 +93,7 @@ get_whisper_file(Path) ->
 %% @end
 %%--------------------------------------------------------------------
 init({Path, Metadata}) ->
-    lager:debug("initializing metric handler for path '~s' [~w]", [Path, self()]),
+    ?LOG_DEBUG("initializing metric handler for path '~s' [~w]", [Path, self()]),
 
     % let's try to register ourselves
     case ets:insert_new(metrics, {Path, self()}) of
@@ -160,7 +161,7 @@ handle_cast({prepare, Metadata}, State) ->
     {noreply, NewState};
 
 handle_cast({line, _, Value, TS}, State) when TS < ?EPOCH_SECONDS_2000 ->
-    lager:warning("received value ~w for '~p' for pre year 2000 - skipping value",
+    ?LOG_WARNING("received value ~w for '~p' for pre year 2000 - skipping value",
                  [Value, State#state.path]),
     {noreply, State};
 
@@ -185,7 +186,7 @@ handle_cast(check_heartbeat, #state{path=Path, heartbeat=HB} = State) ->
     case {heartbeat_expired(State), State#state.cache} of
         {true, []} ->
             DateTime = statser_util:epoch_seconds_to_datetime(HB),
-            lager:info("stopping metrics handler for '~s' due to inactivity [last seen ~s]", [Path, DateTime]),
+            ?LOG_INFO("stopping metrics handler for '~s' due to inactivity [last seen ~s]", [Path, DateTime]),
             {stop, normal, State};
         {true, _Cs} ->
             % we might have some data points that are not flushed to disk yet
@@ -243,7 +244,7 @@ terminate(_Reason, State) ->
     Path = State#state.path,
     statser_finder:unregister_metric_handler(Path),
 
-    lager:debug("terminating metric handler of '~s'", [Path]),
+    ?LOG_DEBUG("terminating metric handler of '~s'", [Path]),
 
     flush(State),
     ets:delete(metrics, Path).
@@ -300,7 +301,7 @@ get_metadata(State) ->
                     {ok, M} = statser_whisper:prepare_metadata(As, A, XFF),
                     State#state{metadata=M};
                 Else ->
-                    lager:debug("~p: using pre-configured metadata: ~p", [State#state.path, Else]),
+                    ?LOG_DEBUG("~p: using pre-configured metadata: ~p", [State#state.path, Else]),
                     State
             end
     end.
@@ -311,14 +312,14 @@ get_or_create_metadata(FsPath, Path, Metadata) ->
     case statser_whisper:read_metadata(FsPath) of
         {ok, M} -> M;
         {error, enoent} ->
-            lager:info("no archive existing for '~s' - creating now", [Path]),
+            ?LOG_INFO("no archive existing for '~s' - creating now", [Path]),
             ok = filelib:ensure_dir(FsPath),
             {ok, M} = statser_whisper:create(FsPath, Metadata),
             statser_instrumentation:increment(<<"creates">>),
             M;
         UnexpectedError ->
-            lager:warning("failed to read archive - error: ~w", [UnexpectedError]),
-            lager:info("no valid archive existing for '~s' - creating now", [Path]),
+            ?LOG_WARNING("failed to read archive - error: ~w", [UnexpectedError]),
+            ?LOG_INFO("no valid archive existing for '~s' - creating now", [Path]),
             ok = filelib:ensure_dir(FsPath),
             {ok, M} = statser_whisper:create(FsPath, Metadata),
             statser_instrumentation:increment(<<"creates">>),
@@ -356,7 +357,7 @@ get_creation_metadata(Path) ->
     Agg = Aggregation#aggregation_definition.aggregation,
     XFF = Aggregation#aggregation_definition.factor,
 
-    lager:info("~s: determined archive definition [retention: ~p; aggregation: ~p]",
+    ?LOG_INFO("~s: determined archive definition [retention: ~p; aggregation: ~p]",
                [Path, lists:map(fun(#retention_definition{raw=R}) -> R end, Retentions), Agg]),
 
     RetValues = lists:map(fun (#retention_definition{seconds=S, points=P}) -> {S, P} end,
@@ -421,7 +422,7 @@ cache_sorted(Value, TS, [{TS1, _}=P | Ps]=Pss, Acc) ->
 flush(#state{cache=[]} = State) ->
     State;
 flush(#state{cache=Cache, fspath=File} = State) ->
-    lager:debug("flushing metric cache of ~p (~w entries)",
+    ?LOG_DEBUG("flushing metric cache of ~p (~w entries)",
                 [State#state.path, State#state.cache_size]),
 
     case statser_whisper:update_points(File, Cache) of

@@ -19,6 +19,8 @@
 
 -module(statser_app).
 
+-include_lib("kernel/include/logger.hrl").
+
 -behaviour(application).
 
 %% Application callbacks
@@ -29,9 +31,6 @@
 %%====================================================================
 
 start(_StartType, _StartArgs) ->
-    % logging
-    lager:start(),
-
     % yaml parsing
     ok = application:ensure_started(yamerl),
 
@@ -39,12 +38,12 @@ start(_StartType, _StartArgs) ->
 
 %%--------------------------------------------------------------------
 prep_stop(_State) ->
-    lager:info("preparing statser application shutdown"),
+    ?LOG_INFO("preparing statser application shutdown"),
     ok.
 
 %%--------------------------------------------------------------------
 stop(_State) ->
-    lager:info("stopped statser application"),
+    ?LOG_INFO("stopped statser application"),
     ok.
 
 %%====================================================================

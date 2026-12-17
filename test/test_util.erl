@@ -11,7 +11,7 @@
          send_metric/3,
          with_tempfile/1]).
 
--define(DEFAULT_APPS, [compiler, syntax_tools, goldrush, xmerl, yamerl, jiffy, elli]).
+-define(DEFAULT_APPS, [xmerl, yamerl, jiffy, elli]).
 
 -record(test_ctx, {
           tempdir :: nonempty_string()
@@ -27,8 +27,7 @@ start_statser() ->
 
 start_statser(LogLevel) ->
     ensure_default_apps(),
-    lager:start(),
-    lager:set_loglevel(lager_console_backend, LogLevel),
+    ok = logger:set_primary_config(level, LogLevel),
     TempDir = tempdir(),
     ok = application:start(statser),
     application:set_env(statser, data_dir, list_to_binary(TempDir)),

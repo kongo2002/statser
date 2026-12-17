@@ -22,6 +22,7 @@
 
 -behaviour(gen_server).
 
+-include_lib("kernel/include/logger.hrl").
 -include("statser.hrl").
 
 %% API
@@ -182,7 +183,7 @@ handle_call(_Request, _From, State) ->
 %% @end
 %%--------------------------------------------------------------------
 handle_cast(prepare, #state{data_dir=Dir, processor=Processor}=State) ->
-    lager:debug("start initializing metrics finder"),
+    ?LOG_DEBUG("start initializing metrics finder"),
 
     % tigger initial metric lookup
     Processor ! {update_metrics, Dir},
@@ -205,14 +206,14 @@ handle_cast({register_handler, Metric, Paths}=Msg, State) ->
                               gen_server:cast({?MODULE, Node}, {register_handler, M, Paths})
                       end, ok, State#state.remotes);
         _Otherwise ->
-            lager:debug("finder: registering a remote handler ~p", [Metric]),
+            ?LOG_DEBUG("finder: registering a remote handler ~p", [Metric]),
             ok
     end,
 
     {noreply, State};
 
 handle_cast({register_remote, Node}, State) ->
-    lager:info("finder: registered new node ~p", [Node]),
+    ?LOG_INFO("finder: registered new node ~p", [Node]),
 
     Remotes = sets:add_element(Node, State#state.remotes),
 
@@ -256,7 +257,7 @@ handle_info({remote_metrics, _, _} = Msg, State) ->
     {noreply, State};
 
 handle_info(Info, State) ->
-    lager:warning("finder: received unexpected message: ~p", [Info]),
+    ?LOG_WARNING("finder: received unexpected message: ~p", [Info]),
     {noreply, State}.
 
 %%--------------------------------------------------------------------
@@ -271,7 +272,7 @@ handle_info(Info, State) ->
 %% @end
 %%--------------------------------------------------------------------
 terminate(_Reason, _State) ->
-    lager:info("terminating finder server at ~w", [self()]),
+    ?LOG_INFO("terminating finder server at ~w", [self()]),
     ok.
 
 %%--------------------------------------------------------------------
@@ -296,7 +297,7 @@ code_change(_OldVsn, State, _Extra) ->
 % the processing loop asynchronously maintains the main metrics data
 % structure and reports back to the parent server with the results
 processor_loop(Parent) ->
-    lager:info("spawning asynchronous finder processor at ~p", [self()]),
+    ?LOG_INFO("spawning asynchronous finder processor at ~p", [self()]),
     processor_loop(Parent, ?EMPTY_METRIC_DIR, 0).
 
 processor_loop(Parent, Metrics, Count) ->
@@ -330,7 +331,7 @@ processor_loop(Parent, Metrics, Count) ->
 
         % unregister all metrics handler of a specific remote node
         {unregister_remote, Remote} ->
-            lager:debug("remove metrics from remote ~p", [Remote]),
+            ?LOG_DEBUG("remove metrics from remote ~p", [Remote]),
 
             WithoutRemotes = remove_remotes(Remote, Metrics),
             Parent ! {finder_result, WithoutRemotes},
@@ -340,7 +341,7 @@ processor_loop(Parent, Metrics, Count) ->
         % metrics data structure so that we are able to directly address
         % 'foreign' metrics via the associated remote node
         {remote_metrics, RemoteNode, RemoteMetrics} ->
-            lager:debug("processing metrics from remote node ~p", [RemoteNode]),
+            ?LOG_DEBUG("processing metrics from remote node ~p", [RemoteNode]),
 
             Merged = merge_metric_dir(Metrics, RemoteMetrics),
             Parent ! {finder_result, Merged},
@@ -348,7 +349,7 @@ processor_loop(Parent, Metrics, Count) ->
             processor_loop(Parent, Merged, Count);
 
         Unhandled ->
-            lager:error("unexpected message in finder processor: ~p", [Unhandled]),
+            ?LOG_ERROR("unexpected message in finder processor: ~p", [Unhandled]),
             error
     end.
 
@@ -659,14 +660,14 @@ update_metrics_files(Dir, OldCount) ->
 
             if OldCount /= Count ->
                    Duration = erlang:monotonic_time(millisecond) - Start,
-                   lager:info("found ~p metrics in data directory '~s' [took ~p ms]", [Count, Dir, Duration]);
+                   ?LOG_INFO("found ~p metrics in data directory '~s' [took ~p ms]", [Count, Dir, Duration]);
                true -> ok
             end,
 
             {Ms, Count};
         _Otherwise ->
             if OldCount /= 0 ->
-                   lager:info("no metrics found in data directory '~s'", [Dir]);
+                   ?LOG_INFO("no metrics found in data directory '~s'", [Dir]);
                true -> ok
             end,
             {?EMPTY_METRIC_DIR, 0}

@@ -14,6 +14,8 @@
 
 -module(statser_listener).
 
+-include_lib("kernel/include/logger.hrl").
+
 -behaviour(gen_server).
 
 %% API
@@ -59,7 +61,7 @@ start_link(Socket) ->
 %% @end
 %%--------------------------------------------------------------------
 init(Socket) ->
-    lager:debug("starting new listener instance [~w]", [self()]),
+    ?LOG_DEBUG("starting new listener instance [~w]", [self()]),
 
     gen_server:cast(self(), {accept, Socket}),
 
@@ -128,21 +130,21 @@ handle_info({tcp, _Sock, Data}, State) ->
             statser_router:line(Path, Value, TimeStamp),
 
             statser_instrumentation:increment(<<"metrics-received">>),
-            lager:debug("received ~p: ~w at ~w", [Path, Value, TimeStamp]);
+            ?LOG_DEBUG("received ~p: ~w at ~w", [Path, Value, TimeStamp]);
         _Error ->
             statser_instrumentation:increment(<<"invalid-metrics">>),
-            lager:warning("invalid metric received: ~p", [Data])
+            ?LOG_WARNING("invalid metric received: ~p", [Data])
     end,
 
     listen(State#state.socket),
     {noreply, State};
 
 handle_info({tcp_closed, Sock}, State) ->
-    lager:debug("socket ~w closed [~w]", [Sock, self()]),
+    ?LOG_DEBUG("socket ~w closed [~w]", [Sock, self()]),
     {stop, normal, State};
 
 handle_info(Info, State) ->
-    lager:warning("expected message in protobuf listener: ~p", [Info]),
+    ?LOG_WARNING("expected message in protobuf listener: ~p", [Info]),
     {noreply, State}.
 
 %%--------------------------------------------------------------------

@@ -14,6 +14,7 @@
 
 -module(statser_metrics_watcher).
 
+-include_lib("kernel/include/logger.hrl").
 -include("statser.hrl").
 
 -behaviour(gen_server).
@@ -110,7 +111,7 @@ handle_cast(_Msg, State) ->
 handle_info(heartbeat, State) ->
     Handlers = ets:tab2list(metrics),
 
-    lager:debug("checking ~p metric handlers' heartbeats", [length(Handlers)]),
+    ?LOG_DEBUG("checking ~p metric handlers' heartbeats", [length(Handlers)]),
 
     lists:foreach(fun({_Path, Pid}) ->
                           gen_server:cast(Pid, check_heartbeat)
@@ -133,7 +134,7 @@ handle_info(_Info, State) ->
 %% @end
 %%--------------------------------------------------------------------
 terminate(_Reason, #state{timer=Timer}) ->
-    lager:info("terminating metrics watcher at ~w", [self()]),
+    ?LOG_INFO("terminating metrics watcher at ~w", [self()]),
     erlang:cancel_timer(Timer, [{async, true}]),
     ok.
 

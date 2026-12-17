@@ -18,6 +18,7 @@
 -include_lib("eunit/include/eunit.hrl").
 -endif.
 
+-include_lib("kernel/include/logger.hrl").
 -include("statser.hrl").
 
 -export([load_config/0,
@@ -84,7 +85,7 @@ load_config(ConfigFile) ->
                yamerl_constr:file(ConfigFile)
            catch
                Error ->
-                   lager:warning("failed to load configuration from ~p - fallback to defaults: ~p", [ConfigFile, Error]),
+                   ?LOG_WARNING("failed to load configuration from ~p - fallback to defaults: ~p", [ConfigFile, Error]),
                    []
            end,
 
@@ -257,36 +258,36 @@ load_documents([]) ->
 
 load_document(Doc) ->
     Storages = load_storage(proplists:get_value("storage", Doc, [])),
-    lager:info("loaded ~w storage definitions", [length(Storages)]),
+    ?LOG_INFO("loaded ~w storage definitions", [length(Storages)]),
 
     Aggregations = load_aggregation(proplists:get_value("aggregation", Doc, [])),
-    lager:info("loaded ~w aggregation definitions", [length(Aggregations)]),
+    ?LOG_INFO("loaded ~w aggregation definitions", [length(Aggregations)]),
 
     GetFilter = fun(#metric_pattern{name=Name}) -> Name end,
 
     WhiteList = load_list_expressions(proplists:get_value("whitelist", Doc)),
-    lager:info("loaded whitelist: ~p", [lists:map(GetFilter, WhiteList)]),
+    ?LOG_INFO("loaded whitelist: ~p", [lists:map(GetFilter, WhiteList)]),
 
     BlackList = load_list_expressions(proplists:get_value("blacklist", Doc)),
-    lager:info("loaded blacklist: ~p", [lists:map(GetFilter, BlackList)]),
+    ?LOG_INFO("loaded blacklist: ~p", [lists:map(GetFilter, BlackList)]),
 
     Udp = load_udp_config(proplists:get_value("udp", Doc, [])),
-    lager:info("loaded UDP config: ~p", [Udp]),
+    ?LOG_INFO("loaded UDP config: ~p", [Udp]),
 
     Protobuf = load_protobuf_config(proplists:get_value("protobuf", Doc, [])),
-    lager:info("loaded protobuf config: ~p", [Protobuf]),
+    ?LOG_INFO("loaded protobuf config: ~p", [Protobuf]),
 
     Api = load_api_config(proplists:get_value("api", Doc, [])),
-    lager:info("loaded API config: ~p", [Api]),
+    ?LOG_INFO("loaded API config: ~p", [Api]),
 
     Tcp = load_tcp_config(proplists:get_value("tcp", Doc, [])),
-    lager:info("loaded TCP listener config: ~p", [Tcp]),
+    ?LOG_INFO("loaded TCP listener config: ~p", [Tcp]),
 
     DataDir = load_data_dir(proplists:get_value("data_dir", Doc)),
-    lager:info("loaded data directory config: ~s", [DataDir]),
+    ?LOG_INFO("loaded data directory config: ~s", [DataDir]),
 
     RateLimits = load_rate_limits(proplists:get_value("rate_limits", Doc)),
-    lager:info("loaded rate limits: ~p", [RateLimits]),
+    ?LOG_INFO("loaded rate limits: ~p", [RateLimits]),
 
     {Storages, Aggregations, WhiteList, BlackList, Udp, Protobuf, Api, Tcp, DataDir, RateLimits}.
 
@@ -383,14 +384,14 @@ load_list_expressions(Ls) ->
 
 load_list_expressions([], Acc) -> lists:reverse(Acc);
 load_list_expressions([Expr | Rst], Acc) when is_list(Expr) ->
-    lager:debug("found regex pattern: ~p", [Expr]),
+    ?LOG_DEBUG("found regex pattern: ~p", [Expr]),
 
     case re:compile(Expr, [no_auto_capture]) of
         {ok, Regex} ->
             New = #metric_pattern{pattern=Regex, name=Expr},
             load_list_expressions(Rst, [New | Acc]);
         {error, Err} ->
-            lager:warning("skipping invalid metric pattern '~w': ~p", [Expr, Err]),
+            ?LOG_WARNING("skipping invalid metric pattern '~w': ~p", [Expr, Err]),
             load_list_expressions(Rst, Acc)
     end;
 
@@ -404,7 +405,7 @@ load_storage(Ss) -> load_storage(Ss, []).
 
 load_storage([], Acc) -> lists:reverse(Acc);
 load_storage([{Name, Elements} = Storage | Ss], Acc) ->
-    lager:debug("found storage definition: ~p", [Storage]),
+    ?LOG_DEBUG("found storage definition: ~p", [Storage]),
 
     Pattern = load_mapping("pattern", Elements, undefined),
     Retentions = load_mapping("retentions", Elements, []),
@@ -412,10 +413,10 @@ load_storage([{Name, Elements} = Storage | Ss], Acc) ->
 
     case {Pattern, ParsedRetentions} of
         {undefined, _} ->
-            lager:warning("skipping invalid storage definition ~p", [Name]),
+            ?LOG_WARNING("skipping invalid storage definition ~p", [Name]),
             load_storage(Ss, Acc);
         {_, []} ->
-            lager:warning("skipping invalid storage definition ~p", [Name]),
+            ?LOG_WARNING("skipping invalid storage definition ~p", [Name]),
             load_storage(Ss, Acc);
         {P, Rs} ->
             case re:compile(P, [no_auto_capture]) of
@@ -423,7 +424,7 @@ load_storage([{Name, Elements} = Storage | Ss], Acc) ->
                     New = #storage_definition{name=Name, raw=P, pattern=Regex, retentions=Rs},
                     load_storage(Ss, [New | Acc]);
                 {error, Err} ->
-                    lager:warning("skipping invalid storage definition '~w': ~p", [Name, Err]),
+                    ?LOG_WARNING("skipping invalid storage definition '~w': ~p", [Name, Err]),
                     load_storage(Ss, Acc)
             end
     end;
@@ -453,15 +454,15 @@ parse_retentions([RawRetention | Rs], Acc) when is_list(RawRetention) ->
                     Definition = #retention_definition{raw=RawRetention, seconds=Precision, points=RetPoints},
                     parse_retentions(Rs, [Definition | Acc]);
                 _Otherwise ->
-                    lager:warning("skipping invalid retention definition: ~p", [RawRetention]),
+                    ?LOG_WARNING("skipping invalid retention definition: ~p", [RawRetention]),
                     parse_retentions(Rs, Acc)
             end;
         Invalid ->
-            lager:warning("invalid retention string found ~p - expecting format '<precision>:<duration>'", [Invalid]),
+            ?LOG_WARNING("invalid retention string found ~p - expecting format '<precision>:<duration>'", [Invalid]),
             parse_retentions(Rs, Acc)
     end;
 parse_retentions([_RawRetention | Rs], Acc) ->
-    lager:warning("retentions are expected to be a list"),
+    ?LOG_WARNING("retentions are expected to be a list"),
     parse_retentions(Rs, Acc).
 
 
@@ -503,7 +504,7 @@ load_aggregation(As) -> load_aggregation(As, []).
 
 load_aggregation([], Acc) -> lists:reverse(Acc);
 load_aggregation([{Name, Elements} = Aggregation| As], Acc) ->
-    lager:debug("found aggregation definition: ~p", [Aggregation]),
+    ?LOG_DEBUG("found aggregation definition: ~p", [Aggregation]),
 
     Pattern = load_mapping("pattern", Elements, undefined),
     Agg = load_mapping("aggregation", Elements, []),
@@ -511,7 +512,7 @@ load_aggregation([{Name, Elements} = Aggregation| As], Acc) ->
 
     case Pattern of
         undefined ->
-            lager:warning("skipping invalid aggregation definition '~w'", [Name]),
+            ?LOG_WARNING("skipping invalid aggregation definition '~w'", [Name]),
             load_aggregation(As, Acc);
         P ->
             case re:compile(P, [no_auto_capture]) of
@@ -524,7 +525,7 @@ load_aggregation([{Name, Elements} = Aggregation| As], Acc) ->
                                                   factor=Factor},
                     load_aggregation(As, [New | Acc]);
                 {error, Err} ->
-                    lager:warning("skipping invalid aggregation definition '~w': ~p", [Name, Err]),
+                    ?LOG_WARNING("skipping invalid aggregation definition '~w': ~p", [Name, Err]),
                     load_aggregation(As, Acc)
             end
     end;
@@ -544,7 +545,7 @@ parse_aggregation("max") -> max;
 parse_aggregation("min") -> min;
 parse_aggregation("average_zero") -> average_zero;
 parse_aggregation(Unknown) ->
-    lager:warning("found unknown aggregate '~p' - falling back to average", [Unknown]),
+    ?LOG_WARNING("found unknown aggregate '~p' - falling back to average", [Unknown]),
     average.
 
 

@@ -20,6 +20,7 @@
 -include_lib("eunit/include/eunit.hrl").
 -endif.
 
+-include_lib("kernel/include/logger.hrl").
 -include("carbon.hrl").
 -include("statser.hrl").
 
@@ -68,7 +69,7 @@ start_link(Socket) ->
 %% @end
 %%--------------------------------------------------------------------
 init(Socket) ->
-    lager:debug("starting new protobuf listener instance [~w]", [self()]),
+    ?LOG_DEBUG("starting new protobuf listener instance [~w]", [self()]),
 
     gen_server:cast(self(), {accept, Socket}),
 
@@ -134,7 +135,7 @@ handle_info(read, #state{socket=Socket} = State) ->
             {ok, Data} = gen_tcp:recv(Socket, Length),
 
             Payload = carbon:decode_msg(Data, 'Payload'),
-            lager:debug("read protobuf data: ~p", [Payload]),
+            ?LOG_DEBUG("read protobuf data: ~p", [Payload]),
 
             Metrics = protobuf_to_metrics(Payload, State#state.filters),
 
@@ -150,11 +151,11 @@ handle_info(read, #state{socket=Socket} = State) ->
     end;
 
 handle_info({tcp_closed, Sock}, State) ->
-    lager:info("socket ~w closed [~w]", [Sock, self()]),
+    ?LOG_INFO("socket ~w closed [~w]", [Sock, self()]),
     {stop, normal, State};
 
 handle_info(Info, State) ->
-    lager:warning("expected message in protobuf listener: ~p", [Info]),
+    ?LOG_WARNING("expected message in protobuf listener: ~p", [Info]),
     {noreply, State}.
 
 %%--------------------------------------------------------------------
@@ -195,12 +196,12 @@ code_change(_OldVsn, State, _Extra) ->
 read_length(Socket) ->
     case gen_tcp:recv(Socket, ?LENGTH_SIZE) of
         {ok, <<Length:32/unsigned-integer-big>> = Data} ->
-            lager:debug("read length: ~p (~p)", [Length, Data]),
+            ?LOG_DEBUG("read length: ~p (~p)", [Length, Data]),
             {ok, Length};
         {error, closed} ->
             error;
         Unexpected ->
-            lager:error("unexpected error in protobuf listener: ~p", [Unexpected]),
+            ?LOG_ERROR("unexpected error in protobuf listener: ~p", [Unexpected]),
             error
     end.
 

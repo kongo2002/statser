@@ -14,6 +14,7 @@
 
 -module(statser_router).
 
+-include_lib("kernel/include/logger.hrl").
 -include("statser.hrl").
 
 -behaviour(gen_server).
@@ -87,7 +88,7 @@ ping_handler(Path) ->
 %% @end
 %%--------------------------------------------------------------------
 init([]) ->
-    lager:debug("starting router instance at ~p", [self()]),
+    ?LOG_DEBUG("starting router instance at ~p", [self()]),
     statser_health:alive(router),
 
     {ok, #state{}}.
@@ -142,7 +143,7 @@ handle_info(health, State) ->
     {noreply, State};
 
 handle_info(Info, State) ->
-    lager:warning("router: unhandled message ~p", [Info]),
+    ?LOG_WARNING("router: unhandled message ~p", [Info]),
     {noreply, State}.
 
 %%--------------------------------------------------------------------
@@ -157,7 +158,7 @@ handle_info(Info, State) ->
 %% @end
 %%--------------------------------------------------------------------
 terminate(_Reason, _State) ->
-    lager:info("terminating statser_router"),
+    ?LOG_INFO("terminating statser_router"),
     ok.
 
 %%--------------------------------------------------------------------
@@ -183,7 +184,7 @@ dispatch({line, Path, _, _} = Line) ->
                 {ok, Pid} ->
                     Pid;
                 {error, Reason} ->
-                    lager:error("failed to start metric handler: ~p", [Reason]),
+                    ?LOG_ERROR("failed to start metric handler: ~p", [Reason]),
                     [{Path, Pid}] = ets:lookup(metrics, Path),
                     Pid
             end;

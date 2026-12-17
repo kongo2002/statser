@@ -18,6 +18,7 @@
 -include_lib("eunit/include/eunit.hrl").
 -endif.
 
+-include_lib("kernel/include/logger.hrl").
 -include("statser.hrl").
 
 % base API
@@ -62,7 +63,7 @@ fetch_inner({Path, {local, Pid}}, From, Until, Now) when is_pid(Pid) ->
 
 % we do have a remote pid to call directly -> let's do that
 fetch_inner({Path, {remote, Node, Pid}}, From, Until, Now) when is_pid(Pid) ->
-    lager:debug("fetching from remote [~p] ~p: '~s'", [Node, Pid, Path]),
+    ?LOG_DEBUG("fetching from remote [~p] ~p: '~s'", [Node, Pid, Path]),
 
     try
         Result = gen_server:call(Pid, {fetch, From, Until, Now}, ?TIMEOUT),
@@ -72,7 +73,7 @@ fetch_inner({Path, {remote, Node, Pid}}, From, Until, Now) when is_pid(Pid) ->
         end
     catch
         exit:{{nodedown, Node}, _} ->
-            lager:warning("remote fetch call failed - node ~p is down", [Node]),
+            ?LOG_WARNING("remote fetch call failed - node ~p is down", [Node]),
 
             % 'nodedown' is a clear indication that the given node is not available
             % anymore - but we did try to reach it just now
@@ -81,20 +82,20 @@ fetch_inner({Path, {remote, Node, Pid}}, From, Until, Now) when is_pid(Pid) ->
 
             [];
         Class:Reason ->
-            lager:warning("remote fetch call failed with: ~p:~p", [Class, Reason]),
+            ?LOG_WARNING("remote fetch call failed with: ~p:~p", [Class, Reason]),
             []
     end;
 
 % this is a remote metrics but without an associated handler pid
 % so we just call the remote's dispatcher for now
 fetch_inner({Path, {remote, Node, _Pid}}, From, Until, Now) ->
-    lager:debug("fetching from remote [~p] via dispatcher: '~s'", [Node, Path]),
+    ?LOG_DEBUG("fetching from remote [~p] via dispatcher: '~s'", [Node, Path]),
 
     try
         gen_server:call({statser_dispatcher, Node}, {fetch, Path, From, Until, Now}, ?TIMEOUT)
     catch
         exit:{{nodedown, Node}, _} ->
-            lager:warning("remote fetch call failed - node ~p is down", [Node]),
+            ?LOG_WARNING("remote fetch call failed - node ~p is down", [Node]),
 
             % 'nodedown' is a clear indication that the given node is not available
             % anymore - but we did try to reach it just now
@@ -103,7 +104,7 @@ fetch_inner({Path, {remote, Node, _Pid}}, From, Until, Now) ->
 
             [];
         Class:Reason ->
-            lager:warning("remote fetch call failed with: ~p:~p", [Class, Reason]),
+            ?LOG_WARNING("remote fetch call failed with: ~p:~p", [Class, Reason]),
             []
     end;
 
@@ -573,7 +574,7 @@ evaluate_call(<<"sumSeries">>, Series, _From, _Until, _Now) ->
     zip_series(Norm, fun statser_calc:safe_sum/1, "sumSeries");
 
 evaluate_call(Unknown, _Args, _From, _Until, _Now) ->
-    lager:error("unknown function call ~p or invalid arguments", [Unknown]),
+    ?LOG_ERROR("unknown function call ~p or invalid arguments", [Unknown]),
     error.
 
 

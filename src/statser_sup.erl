@@ -21,6 +21,7 @@
 
 -behaviour(supervisor).
 
+-include_lib("kernel/include/logger.hrl").
 -include("statser.hrl").
 
 %% API
@@ -69,7 +70,7 @@ start_link() ->
 %% @end
 %%--------------------------------------------------------------------
 init([]) ->
-    lager:info("initial load of configuration"),
+    ?LOG_INFO("initial load of configuration"),
     ok = statser_config:load_config(),
 
     % initialize ets table
@@ -103,7 +104,7 @@ init([]) ->
         false -> []
     end,
 
-    lager:info("start listening for API requests on port ~w", [ApiConfig#api_config.port]),
+    ?LOG_INFO("start listening for API requests on port ~w", [ApiConfig#api_config.port]),
 
     Children = [?WORKER(listeners, statser_listeners_parent,
                         [#listener_config{

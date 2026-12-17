@@ -20,6 +20,7 @@
 
 -behaviour(gen_server).
 
+-include_lib("kernel/include/logger.hrl").
 -include("statser.hrl").
 
 %% API
@@ -81,7 +82,7 @@ record(Key, Value) ->
 %% @end
 %%--------------------------------------------------------------------
 init([]) ->
-    lager:info("starting instrumentation service at ~p", [self()]),
+    ?LOG_INFO("starting instrumentation service at ~p", [self()]),
     gen_server:cast(self(), prepare),
     statser_health:alive(instrumentation),
 
@@ -124,7 +125,7 @@ handle_cast(prepare, State) ->
     Interval = ?DEFAULT_INSTRUMENTATION_INTERVAL_SECS * ?MILLIS_PER_SEC,
     State0 = State#state{interval=Interval, path=Path},
 
-    lager:info("preparing instrumentation service timer with interval of ~w ms", [Interval]),
+    ?LOG_INFO("preparing instrumentation service timer with interval of ~w ms", [Interval]),
 
     {noreply, schedule_update_metrics(State0)};
 
@@ -153,7 +154,7 @@ handle_info(update_metrics, State) ->
     Now = statser_util:seconds(),
     Path = State#state.path,
     Metrics = State#state.metrics,
-    lager:debug("instrumentation: handle metrics update - current ~p", [Metrics]),
+    ?LOG_DEBUG("instrumentation: handle metrics update - current ~p", [Metrics]),
 
     gen_server:cast(statser_health, {metrics, Metrics}),
 
@@ -177,7 +178,7 @@ handle_info(health, State) ->
     {noreply, State};
 
 handle_info(Info, State) ->
-    lager:warning("instrumentation: unhandled message ~p", [Info]),
+    ?LOG_WARNING("instrumentation: unhandled message ~p", [Info]),
     {noreply, State}.
 
 %%--------------------------------------------------------------------
@@ -192,7 +193,7 @@ handle_info(Info, State) ->
 %% @end
 %%--------------------------------------------------------------------
 terminate(_Reason, #state{timer=Timer}) ->
-    lager:info("terminating instrumentation service at ~w", [self()]),
+    ?LOG_INFO("terminating instrumentation service at ~w", [self()]),
     erlang:cancel_timer(Timer, [{async, true}]),
     ok.
 

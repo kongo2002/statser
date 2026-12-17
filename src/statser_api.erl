@@ -18,6 +18,7 @@
 -include_lib("eunit/include/eunit.hrl").
 -endif.
 
+-include_lib("kernel/include/logger.hrl").
 -include("api.hrl").
 -include("statser.hrl").
 
@@ -79,16 +80,16 @@ handle(_, _, _Req) ->
 
 
 handle_event(request_throw, [Req, Exception, Stack], _Config) ->
-    lager:error("exception: ~p stack: ~p request: ~p",
+    ?LOG_ERROR("exception: ~p stack: ~p request: ~p",
                 [Exception, Stack, elli_request:to_proplist(Req)]),
     ok;
 handle_event(request_exit, [Req, Exit, Stack], _Config) ->
-    lager:error("exit: ~p stack: ~p request: ~p",
+    ?LOG_ERROR("exit: ~p stack: ~p request: ~p",
                 [Exit, Stack, elli_request:to_proplist(Req)]),
     ok;
 
 handle_event(request_error, [Req, Error, Stack], _Config) ->
-    lager:error("error: ~p stack: ~p request: ~p",
+    ?LOG_ERROR("error: ~p stack: ~p request: ~p",
                 [Error, Stack, elli_request:to_proplist(Req)]),
     ok;
 
@@ -109,7 +110,7 @@ handle_post_metrics(Request) ->
 handle_metrics(Query) ->
     case statser_parser:parse(Query) of
         {paths, Path} ->
-            lager:debug("handle metrics query: ~p", [Query]),
+            ?LOG_DEBUG("handle metrics query: ~p", [Query]),
             statser_instrumentation:increment(<<"api.query.requests">>),
             Metrics = lists:flatmap(fun statser_finder:find_metrics_tree/1,
                                     explode_path(Path)),
@@ -121,7 +122,7 @@ handle_metrics(Query) ->
             Formatted = format(Metrics0, json),
             {ok, ?DEFAULT_HEADERS_CORS, Formatted};
         _Invalid ->
-            lager:warning("invalid metrics query: ~p", [Query]),
+            ?LOG_WARNING("invalid metrics query: ~p", [Query]),
             {400, [], <<"invalid query specified">>}
     end.
 
@@ -172,13 +173,13 @@ format_to_json(#series{target=Target, values=DataPoints}) ->
 
 
 process_target(Target, From, Until, Now, MaxPoints) ->
-    lager:debug("render request for target ~p [~p - ~p] [~w]", [Target, From, Until, MaxPoints]),
+    ?LOG_DEBUG("render request for target ~p [~p - ~p] [~w]", [Target, From, Until, MaxPoints]),
     case statser_parser:parse(Target) of
         {_Parsed, _Rest, {{line, _Line},{column, _Col}}} ->
-            lager:warning("failed to parse target: ~p", [Target]),
+            ?LOG_WARNING("failed to parse target: ~p", [Target]),
             [];
         Parsed ->
-            lager:debug("parsed request target: ~p", [Parsed]),
+            ?LOG_DEBUG("parsed request target: ~p", [Parsed]),
             Parameters = {From, Until, MaxPoints},
             process(Parsed, Parameters, Now)
     end.
@@ -193,16 +194,16 @@ process(Argument, _Params, _Now) -> Argument.
 process_paths(Path, {From, Until, _MaxPoints}, Now) ->
     Paths = lists:flatmap(fun statser_finder:find_metrics/1,
                           explode_path(Path)),
-    lager:debug("found ~w paths to process: ~p", [length(Paths), Paths]),
+    ?LOG_DEBUG("found ~w paths to process: ~p", [length(Paths), Paths]),
     Processed = statser_processor:fetch_data(Paths, From, Until, Now),
-    lager:debug("processing resulted in ~p", [Processed]),
+    ?LOG_DEBUG("processing resulted in ~p", [Processed]),
     Processed.
 
 
 process_function(Fctn, Args, {From, Until, _MaxPoints} = Params, Now) ->
     ProcessedArgs = lists:map(fun(Arg) -> process(Arg, Params, Now) end, Args),
     Processed = statser_processor:evaluate_call(Fctn, ProcessedArgs, From, Until, Now),
-    lager:debug("processing ~p resulted in ~p", [Fctn, Processed]),
+    ?LOG_DEBUG("processing ~p resulted in ~p", [Fctn, Processed]),
     Processed.
 
 

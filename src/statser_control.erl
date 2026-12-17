@@ -18,6 +18,7 @@
 -include_lib("eunit/include/eunit.hrl").
 -endif.
 
+-include_lib("kernel/include/logger.hrl").
 -include("api.hrl").
 -include("statser.hrl").
 
@@ -39,7 +40,7 @@ handle('GET', [<<"nodes">>], _Req) ->
 
 handle('DELETE', [<<"nodes">>], Req) ->
     Body = elli_request:body(Req),
-    lager:debug("DELETE /control/nodes: ~p", [Body]),
+    ?LOG_DEBUG("DELETE /control/nodes: ~p", [Body]),
 
     case parse_json_of(Body, fun parse_node_info/1) of
         {ok, Node} ->
@@ -53,7 +54,7 @@ handle('DELETE', [<<"nodes">>], Req) ->
 
 handle('POST', [<<"nodes">>], Req) ->
     Body = elli_request:body(Req),
-    lager:debug("POST /control/nodes: ~p", [Body]),
+    ?LOG_DEBUG("POST /control/nodes: ~p", [Body]),
 
     case parse_json_of(Body, fun parse_node_info/1) of
         {ok, Node} ->
@@ -75,7 +76,7 @@ handle('GET', [<<"storages">>], _Req) ->
 
 handle('POST', [<<"storages">>], Req) ->
     Body = elli_request:body(Req),
-    lager:debug("POST /control/storages: ~p", [Body]),
+    ?LOG_DEBUG("POST /control/storages: ~p", [Body]),
 
     case parse_json_of(Body, fun storage_from_json/1) of
         #storage_definition{}=Storage ->
@@ -97,7 +98,7 @@ handle('GET', [<<"aggregations">>], _Req) ->
 
 handle('POST', [<<"aggregations">>], Req) ->
     Body = elli_request:body(Req),
-    lager:debug("POST /control/aggregations: ~p", [Body]),
+    ?LOG_DEBUG("POST /control/aggregations: ~p", [Body]),
 
     case parse_json_of(Body, fun aggregation_from_json/1) of
         #aggregation_definition{}=Agg ->
@@ -120,7 +121,7 @@ handle('GET', [<<"settings">>, <<"ratelimits">>], _Req) ->
 
 handle('POST', [<<"settings">>, <<"ratelimits">>], Req) ->
     Body = elli_request:body(Req),
-    lager:debug("POST /control/settings/ratelimits: ~p", [Body]),
+    ?LOG_DEBUG("POST /control/settings/ratelimits: ~p", [Body]),
 
     case parse_json_of(Body, fun parse_rate_limits/1) of
         #rate_limit_config{creates_per_sec=Creates, updates_per_sec=Updates}=Ls ->

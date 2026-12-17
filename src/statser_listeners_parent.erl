@@ -16,6 +16,7 @@
 
 -behaviour(gen_server).
 
+-include_lib("kernel/include/logger.hrl").
 -include("statser.hrl").
 
 %% API
@@ -69,7 +70,7 @@ start_listener(Supervisor) ->
 %%--------------------------------------------------------------------
 init(Config) ->
     Type = Config#listener_config.child_name,
-    lager:debug("initializing parent for listeners of type ~p", [Type]),
+    ?LOG_DEBUG("initializing parent for listeners of type ~p", [Type]),
 
     self() ! {prepare, ?MAX_PREPARE_ATTEMPTS},
 
@@ -134,7 +135,7 @@ handle_info({prepare, Attempts}, #state{config=Config} = State) ->
     ListenParams = [{active, false}, binary] ++ Config#listener_config.options,
     case gen_tcp:listen(Port, ListenParams) of
         {ok, Socket} ->
-            lager:info("start listening for metrics on port ~w [type ~p]",
+            ?LOG_INFO("start listening for metrics on port ~w [type ~p]",
                        [Port, ChildName]),
 
             % start initial batch of listeners
@@ -146,7 +147,7 @@ handle_info({prepare, Attempts}, #state{config=Config} = State) ->
         % when quickly restarting the service
         {error, eaddrinuse} ->
             AttemptsLeft = Attempts - 1,
-            lager:warning("address already in use - ~w attempts left", [AttemptsLeft]),
+            ?LOG_WARNING("address already in use - ~w attempts left", [AttemptsLeft]),
             RescheduleInMillis = (?MAX_PREPARE_ATTEMPTS - AttemptsLeft) * ?MILLIS_PER_SEC,
             erlang:send_after(RescheduleInMillis, self(), {prepare, AttemptsLeft}),
             {noreply, State}
@@ -154,7 +155,7 @@ handle_info({prepare, Attempts}, #state{config=Config} = State) ->
 
 handle_info(Info, #state{config=Config} = State) ->
     Type = Config#listener_config.child_name,
-    lager:warning("unexpected message in listener parent for ~p: ~p", [Type, Info]),
+    ?LOG_WARNING("unexpected message in listener parent for ~p: ~p", [Type, Info]),
     {noreply, State}.
 
 %%--------------------------------------------------------------------

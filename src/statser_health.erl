@@ -20,6 +20,7 @@
 
 -behaviour(gen_server).
 
+-include_lib("kernel/include/logger.hrl").
 -include("statser.hrl").
 
 %% API
@@ -91,7 +92,7 @@ alive(Name) ->
 %%--------------------------------------------------------------------
 init([]) ->
     Interval = ?HEALTH_UPDATE_INTERVAL_SECS,
-    lager:info("starting health service with update interval of ~w sec", [Interval]),
+    ?LOG_INFO("starting health service with update interval of ~w sec", [Interval]),
 
     State = #state{subscribers=[],
                    metrics=maps:new(),
@@ -168,7 +169,7 @@ handle_info(refresh, State) ->
     {noreply, schedule_refresh(State0)};
 
 handle_info(Info, State) ->
-    lager:warning("health: unhandled message ~p", [Info]),
+    ?LOG_WARNING("health: unhandled message ~p", [Info]),
     {noreply, State}.
 
 %%--------------------------------------------------------------------
@@ -183,7 +184,7 @@ handle_info(Info, State) ->
 %% @end
 %%--------------------------------------------------------------------
 terminate(_Reason, #state{timer=Timer}) ->
-    lager:info("terminating health service at ~w", [self()]),
+    ?LOG_INFO("terminating health service at ~w", [self()]),
     erlang:cancel_timer(Timer, [{async, true}]),
     ok.
 
