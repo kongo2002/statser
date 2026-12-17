@@ -16,36 +16,35 @@
 
 -behaviour(gen_event).
 
--export([start_link/0,
-         start_link/1,
-         notify/1,
-         stop/1]).
+-export([
+    start_link/0,
+    start_link/1,
+    notify/1,
+    stop/1
+]).
 
 %% gen_event callbacks
--export([init/1,
-         handle_event/2,
-         handle_call/2,
-         handle_info/2,
-         terminate/2,
-         code_change/3]).
-
+-export([
+    init/1,
+    handle_event/2,
+    handle_call/2,
+    handle_info/2,
+    terminate/2,
+    code_change/3
+]).
 
 start_link() ->
     gen_event:start_link({local, ?MODULE}).
-
 
 start_link(Fun) ->
     Handler = {statser_event, make_ref()},
     statser_event_sup:start_link(statser_event, Handler, Fun).
 
-
 notify(Event) ->
     gen_event:notify(?MODULE, Event).
 
-
 stop(Pid) ->
     statser_event_sup:stop(Pid).
-
 
 %%%===================================================================
 %%% gen_event callbacks
@@ -79,11 +78,9 @@ init(Func) ->
 handle_event(Event, Fun) when is_function(Fun, 1) ->
     Fun(Event),
     {ok, Fun};
-
 handle_event(Event, {Fun, Acc}) when is_function(Fun, 2) ->
     Acc0 = Fun(Event, Acc),
     {ok, {Fun, Acc0}};
-
 handle_event(_Event, State) ->
     {ok, State}.
 

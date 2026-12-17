@@ -22,17 +22,21 @@
 %% API
 -export([start_link/0]).
 
--export([line/2,
-         line/3,
-         ping_handler/1]).
+-export([
+    line/2,
+    line/3,
+    ping_handler/1
+]).
 
 %% gen_server callbacks
--export([init/1,
-         handle_call/3,
-         handle_cast/2,
-         handle_info/2,
-         terminate/2,
-         code_change/3]).
+-export([
+    init/1,
+    handle_call/3,
+    handle_cast/2,
+    handle_info/2,
+    terminate/2,
+    code_change/3
+]).
 
 -record(state, {}).
 
@@ -50,16 +54,13 @@
 start_link() ->
     gen_server:start_link({local, ?MODULE}, ?MODULE, [], []).
 
-
 -spec line(binary(), number()) -> ok.
 line(Metric, Value) ->
     line(Metric, Value, statser_util:seconds()).
 
-
 -spec line(binary(), number(), integer()) -> ok.
 line(Metric, Value, Timestamp) ->
     gen_server:cast(?MODULE, {line, Metric, Value, Timestamp}).
-
 
 -spec ping_handler(binary()) -> ok.
 ping_handler(Path) ->
@@ -124,7 +125,6 @@ handle_call(_Request, _From, State) ->
 handle_cast({line, _Path, _Val, _TS} = Line, State) ->
     dispatch(Line),
     {noreply, State};
-
 handle_cast(_Msg, State) ->
     {noreply, State}.
 
@@ -141,7 +141,6 @@ handle_cast(_Msg, State) ->
 handle_info(health, State) ->
     statser_health:alive(router),
     {noreply, State};
-
 handle_info(Info, State) ->
     ?LOG_WARNING("router: unhandled message ~p", [Info]),
     {noreply, State}.
@@ -178,17 +177,18 @@ code_change(_OldVsn, State, _Extra) ->
 
 -spec dispatch({line, binary(), number(), integer()}) -> ok.
 dispatch({line, Path, _, _} = Line) ->
-    Target = case ets:lookup(metrics, Path) of
-        [] ->
-            case statser_metrics_sup:start_handler(Path) of
-                {ok, Pid} ->
-                    Pid;
-                {error, Reason} ->
-                    ?LOG_ERROR("failed to start metric handler: ~p", [Reason]),
-                    [{Path, Pid}] = ets:lookup(metrics, Path),
-                    Pid
-            end;
-        [{Path, Pid}] ->
-            Pid
-    end,
+    Target =
+        case ets:lookup(metrics, Path) of
+            [] ->
+                case statser_metrics_sup:start_handler(Path) of
+                    {ok, Pid} ->
+                        Pid;
+                    {error, Reason} ->
+                        ?LOG_ERROR("failed to start metric handler: ~p", [Reason]),
+                        [{Path, Pid}] = ets:lookup(metrics, Path),
+                        Pid
+                end;
+            [{Path, Pid}] ->
+                Pid
+        end,
     gen_server:cast(Target, Line).

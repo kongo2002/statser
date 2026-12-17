@@ -20,16 +20,20 @@
 -include("statser.hrl").
 
 %% API
--export([start_link/1,
-         start_listener/1]).
+-export([
+    start_link/1,
+    start_listener/1
+]).
 
 %% gen_server callbacks
--export([init/1,
-         handle_call/3,
-         handle_cast/2,
-         handle_info/2,
-         terminate/2,
-         code_change/3]).
+-export([
+    init/1,
+    handle_call/3,
+    handle_cast/2,
+    handle_info/2,
+    terminate/2,
+    code_change/3
+]).
 
 -record(state, {config, socket}).
 
@@ -46,9 +50,8 @@
 %% @spec start_link() -> {ok, Pid} | ignore | {error, Error}
 %% @end
 %%--------------------------------------------------------------------
-start_link(#listener_config{supervisor=Supervisor} = Config) ->
+start_link(#listener_config{supervisor = Supervisor} = Config) ->
     gen_server:start_link({local, Supervisor}, ?MODULE, Config, []).
-
 
 start_listener(Supervisor) ->
     gen_server:cast(Supervisor, start).
@@ -74,7 +77,7 @@ init(Config) ->
 
     self() ! {prepare, ?MAX_PREPARE_ATTEMPTS},
 
-    {ok, #state{config=Config, socket=none}}.
+    {ok, #state{config = Config, socket = none}}.
 
 %%--------------------------------------------------------------------
 %% @private
@@ -104,12 +107,11 @@ handle_call(_Request, _From, State) ->
 %%                                  {stop, Reason, State}
 %% @end
 %%--------------------------------------------------------------------
-handle_cast(start, #state{config=Config} = State) ->
+handle_cast(start, #state{config = Config} = State) ->
     Module = Config#listener_config.child_name,
     {ok, _Pid} = gen_server:start_link(Module, State#state.socket, []),
 
     {noreply, State};
-
 handle_cast(_Msg, State) ->
     {noreply, State}.
 
@@ -125,8 +127,7 @@ handle_cast(_Msg, State) ->
 %%--------------------------------------------------------------------
 handle_info({prepare, Attempts}, State) when Attempts < 1 ->
     {stop, {error, listen_attempts_exceeded}, State};
-
-handle_info({prepare, Attempts}, #state{config=Config} = State) ->
+handle_info({prepare, Attempts}, #state{config = Config} = State) ->
     SelfType = Config#listener_config.supervisor,
     Port = Config#listener_config.port,
     ChildName = Config#listener_config.child_name,
@@ -135,13 +136,17 @@ handle_info({prepare, Attempts}, #state{config=Config} = State) ->
     ListenParams = [{active, false}, binary] ++ Config#listener_config.options,
     case gen_tcp:listen(Port, ListenParams) of
         {ok, Socket} ->
-            ?LOG_INFO("start listening for metrics on port ~w [type ~p]",
-                       [Port, ChildName]),
+            ?LOG_INFO(
+                "start listening for metrics on port ~w [type ~p]",
+                [Port, ChildName]
+            ),
 
             % start initial batch of listeners
-            lists:foreach(fun(_) -> start_listener(SelfType) end,
-                          lists:seq(1, Config#listener_config.listeners)),
-            {noreply, State#state{socket=Socket}};
+            lists:foreach(
+                fun(_) -> start_listener(SelfType) end,
+                lists:seq(1, Config#listener_config.listeners)
+            ),
+            {noreply, State#state{socket = Socket}};
         % we only handle this error in here
         % because it's a common scenario in development scenarios
         % when quickly restarting the service
@@ -152,8 +157,7 @@ handle_info({prepare, Attempts}, #state{config=Config} = State) ->
             erlang:send_after(RescheduleInMillis, self(), {prepare, AttemptsLeft}),
             {noreply, State}
     end;
-
-handle_info(Info, #state{config=Config} = State) ->
+handle_info(Info, #state{config = Config} = State) ->
     Type = Config#listener_config.child_name,
     ?LOG_WARNING("unexpected message in listener parent for ~p: ~p", [Type, Info]),
     {noreply, State}.
@@ -169,10 +173,9 @@ handle_info(Info, #state{config=Config} = State) ->
 %% @spec terminate(Reason, State) -> void()
 %% @end
 %%--------------------------------------------------------------------
-terminate(_Reason, #state{socket=none}) ->
+terminate(_Reason, #state{socket = none}) ->
     ok;
-
-terminate(_Reason, #state{socket=Socket}) ->
+terminate(_Reason, #state{socket = Socket}) ->
     gen_tcp:close(Socket),
     ok.
 

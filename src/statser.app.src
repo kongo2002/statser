@@ -1,18 +1,18 @@
-{application, statser,
- [{description, "A distributed metrics application"},
-  {vsn, "0.1.0"},
-  {registered, []},
-  {mod, { statser_app, []}},
-  {applications,
-   [kernel,
-    stdlib,
-    yamerl,
-    jiffy,
-    elli
-   ]},
-  {env,[]},
-  {modules, []},
-  {maintainers, []},
-  {licenses, []},
-  {links, []}
- ]}.
+{application, statser, [
+    {description, "A distributed metrics application"},
+    {vsn, "0.1.0"},
+    {registered, []},
+    {mod, {statser_app, []}},
+    {applications, [
+        kernel,
+        stdlib,
+        yamerl,
+        jiffy,
+        elli
+    ]},
+    {env, []},
+    {modules, []},
+    {maintainers, []},
+    {licenses, []},
+    {links, []}
+]}.

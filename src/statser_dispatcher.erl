@@ -20,16 +20,20 @@
 -include("statser.hrl").
 
 %% API
--export([start_link/0,
-         fetch/4]).
+-export([
+    start_link/0,
+    fetch/4
+]).
 
 %% gen_server callbacks
--export([init/1,
-         handle_call/3,
-         handle_cast/2,
-         handle_info/2,
-         terminate/2,
-         code_change/3]).
+-export([
+    init/1,
+    handle_call/3,
+    handle_cast/2,
+    handle_info/2,
+    terminate/2,
+    code_change/3
+]).
 
 -define(TIMEOUT, 1800).
 
@@ -49,19 +53,19 @@
 start_link() ->
     gen_server:start_link({local, ?MODULE}, ?MODULE, [], []).
 
-
 fetch(Path, From, Until, Now) ->
-    Result = case ets:lookup(metrics, Path) of
-                 [] ->
-                     % there is nothing cached to be merged
-                     % -> just read from fs directly
-                     File = statser_metric_handler:get_whisper_file(Path),
-                     statser_whisper:fetch(File, From, Until, Now);
-                 [{_Path, Pid}] ->
-                     gen_server:call(Pid, {fetch, From, Until, Now}, ?TIMEOUT)
-             end,
+    Result =
+        case ets:lookup(metrics, Path) of
+            [] ->
+                % there is nothing cached to be merged
+                % -> just read from fs directly
+                File = statser_metric_handler:get_whisper_file(Path),
+                statser_whisper:fetch(File, From, Until, Now);
+            [{_Path, Pid}] ->
+                gen_server:call(Pid, {fetch, From, Until, Now}, ?TIMEOUT)
+        end,
     case Result of
-        #series{} -> [Result#series{target=Path}];
+        #series{} -> [Result#series{target = Path}];
         _Error -> []
     end.
 

@@ -24,23 +24,27 @@
 -include("statser.hrl").
 
 %% API
--export([start_link/0,
-         alive/1,
-         metrics/0,
-         subscribe/1]).
+-export([
+    start_link/0,
+    alive/1,
+    metrics/0,
+    subscribe/1
+]).
 
 %% gen_server callbacks
--export([init/1,
-         handle_call/3,
-         handle_cast/2,
-         handle_info/2,
-         terminate/2,
-         code_change/3]).
+-export([
+    init/1,
+    handle_call/3,
+    handle_cast/2,
+    handle_info/2,
+    terminate/2,
+    code_change/3
+]).
 
 -define(DEFAULT_HEALTH_TIMER_INTERVAL, 30000).
 -define(HEALTH_UPDATE_INTERVAL_SECS, 10).
 
--record(state, {subscribers=[], timer, interval, metrics, services}).
+-record(state, {subscribers = [], timer, interval, metrics, services}).
 
 %%%===================================================================
 %%% API
@@ -56,14 +60,11 @@
 start_link() ->
     gen_server:start_link({local, ?MODULE}, ?MODULE, [], []).
 
-
 subscribe(Ref) ->
     gen_server:cast(?MODULE, {subscribe, Ref}).
 
-
 metrics() ->
     gen_server:call(?MODULE, metrics).
-
 
 alive(Name) ->
     % schedule next health heartbeat
@@ -73,7 +74,6 @@ alive(Name) ->
     Now = statser_util:seconds(),
     gen_server:cast(?MODULE, {alive, Name, Now}),
     ok.
-
 
 %%%===================================================================
 %%% gen_server callbacks
@@ -94,10 +94,12 @@ init([]) ->
     Interval = ?HEALTH_UPDATE_INTERVAL_SECS,
     ?LOG_INFO("starting health service with update interval of ~w sec", [Interval]),
 
-    State = #state{subscribers=[],
-                   metrics=maps:new(),
-                   services=maps:new(),
-                   interval=Interval * ?MILLIS_PER_SEC},
+    State = #state{
+        subscribers = [],
+        metrics = maps:new(),
+        services = maps:new(),
+        interval = Interval * ?MILLIS_PER_SEC
+    },
 
     {ok, schedule_refresh(State)}.
 
@@ -118,7 +120,6 @@ init([]) ->
 handle_call(metrics, _From, State) ->
     Json = prepare_metrics(State),
     {reply, Json, State};
-
 handle_call(_Request, _From, State) ->
     {reply, ok, State}.
 
@@ -135,15 +136,12 @@ handle_call(_Request, _From, State) ->
 handle_cast({subscribe, Ref}, State) ->
     Subs = State#state.subscribers,
     notify([Ref], State#state.interval, State#state.metrics, State#state.services),
-    {noreply, State#state{subscribers=[Ref | Subs]}};
-
-handle_cast({alive, Name, Time}, #state{services=Srv} = State) ->
+    {noreply, State#state{subscribers = [Ref | Subs]}};
+handle_cast({alive, Name, Time}, #state{services = Srv} = State) ->
     Services = maps:put(Name, Time, Srv),
-    {noreply, State#state{services=Services}};
-
+    {noreply, State#state{services = Services}};
 handle_cast({metrics, Metrics}, State) ->
-    {noreply, State#state{metrics=Metrics}};
-
+    {noreply, State#state{metrics = Metrics}};
 handle_cast(_Msg, State) ->
     {noreply, State}.
 
@@ -164,10 +162,9 @@ handle_info(refresh, State) ->
     Services = State#state.services,
 
     Subs = notify(Subscribers, Interval, Metrics, Services),
-    State0 = State#state{subscribers=Subs},
+    State0 = State#state{subscribers = Subs},
 
     {noreply, schedule_refresh(State0)};
-
 handle_info(Info, State) ->
     ?LOG_WARNING("health: unhandled message ~p", [Info]),
     {noreply, State}.
@@ -183,7 +180,7 @@ handle_info(Info, State) ->
 %% @spec terminate(Reason, State) -> void()
 %% @end
 %%--------------------------------------------------------------------
-terminate(_Reason, #state{timer=Timer}) ->
+terminate(_Reason, #state{timer = Timer}) ->
     ?LOG_INFO("terminating health service at ~w", [self()]),
     erlang:cancel_timer(Timer, [{async, true}]),
     ok.
@@ -203,48 +200,60 @@ code_change(_OldVsn, State, _Extra) ->
 %%% Internal functions
 %%%===================================================================
 
-schedule_refresh(#state{interval=Interval} = State) ->
+schedule_refresh(#state{interval = Interval} = State) ->
     Timer = erlang:send_after(Interval, self(), refresh),
-    State#state{timer=Timer}.
+    State#state{timer = Timer}.
 
-
-prepare_metrics(#state{interval=Interval, metrics=Metrics, services=Services}) ->
+prepare_metrics(#state{interval = Interval, metrics = Metrics, services = Services}) ->
     prepare_metrics(Interval, Metrics, Services).
-
 
 prepare_metrics(Interval, Metrics, Services) ->
     Now = statser_util:seconds(),
-    Stats = lists:map(fun({K, V}) when is_number(V) ->
-                               PerSecond = V / Interval * ?MILLIS_PER_SEC,
-                               {[{name, K}, {value, PerSecond}, {type, counter}]};
-                          ({K, Vs}) when is_list(Vs) ->
-                               Avg = statser_calc:safe_average(Vs),
-                               {[{name, K}, {value, Avg}, {type, average}]}
-                       end, maps:to_list(Metrics)),
+    Stats = lists:map(
+        fun
+            ({K, V}) when is_number(V) ->
+                PerSecond = V / Interval * ?MILLIS_PER_SEC,
+                {[{name, K}, {value, PerSecond}, {type, counter}]};
+            ({K, Vs}) when is_list(Vs) ->
+                Avg = statser_calc:safe_average(Vs),
+                {[{name, K}, {value, Avg}, {type, average}]}
+        end,
+        maps:to_list(Metrics)
+    ),
 
-    SrvHealth = lists:map(fun({K, V}) ->
-                                  Good = (Now - V) < 120,
-                                  {[{name, K}, {timestamp, V}, {good, Good}]}
-                          end, maps:to_list(Services)),
+    SrvHealth = lists:map(
+        fun({K, V}) ->
+            Good = (Now - V) < 120,
+            {[{name, K}, {timestamp, V}, {good, Good}]}
+        end,
+        maps:to_list(Services)
+    ),
 
-    Health = [{[{name, <<"health">>}, {good, true}, {timestamp, Now}]},
-              {[{name, <<"server">>}, {good, true}, {timestamp, Now}]}],
+    Health = [
+        {[{name, <<"health">>}, {good, true}, {timestamp, Now}]},
+        {[{name, <<"server">>}, {good, true}, {timestamp, Now}]}
+    ],
 
-    jiffy:encode({[{stats, Stats},
-                          {timestamp, Now},
-                          {interval, Interval},
-                          {health, Health ++ SrvHealth}]}).
-
+    jiffy:encode(
+        {[
+            {stats, Stats},
+            {timestamp, Now},
+            {interval, Interval},
+            {health, Health ++ SrvHealth}
+        ]}
+    ).
 
 notify(Subs, Interval, Metrics, Services) ->
     Json = prepare_metrics(Interval, Metrics, Services),
     Chunk = iolist_to_binary(["data: ", Json, "\n\n"]),
 
     lists:flatmap(
-      fun (Sub) ->
-              case elli_request:send_chunk(Sub, Chunk) of
-                  ok -> [Sub];
-                  {error, closed} -> [];
-                  {error, timeout} -> []
-              end
-      end, Subs).
+        fun(Sub) ->
+            case elli_request:send_chunk(Sub, Chunk) of
+                ok -> [Sub];
+                {error, closed} -> [];
+                {error, timeout} -> []
+            end
+        end,
+        Subs
+    ).

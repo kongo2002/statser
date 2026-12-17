@@ -28,12 +28,14 @@
 -export([start_link/1]).
 
 %% gen_server callbacks
--export([init/1,
-         handle_call/3,
-         handle_cast/2,
-         handle_info/2,
-         terminate/2,
-         code_change/3]).
+-export([
+    init/1,
+    handle_call/3,
+    handle_cast/2,
+    handle_info/2,
+    terminate/2,
+    code_change/3
+]).
 
 -record(state, {socket, filters}).
 
@@ -73,7 +75,7 @@ init(Socket) ->
 
     gen_server:cast(self(), {accept, Socket}),
 
-    {ok, #state{socket=none}}.
+    {ok, #state{socket = none}}.
 
 %%--------------------------------------------------------------------
 %% @private
@@ -114,8 +116,7 @@ handle_cast({accept, Socket}, State) ->
 
     self() ! read,
 
-    {noreply, State#state{socket=LSocket, filters=Filters}};
-
+    {noreply, State#state{socket = LSocket, filters = Filters}};
 handle_cast(_Msg, State) ->
     {noreply, State}.
 
@@ -129,7 +130,7 @@ handle_cast(_Msg, State) ->
 %%                                   {stop, Reason, State}
 %% @end
 %%--------------------------------------------------------------------
-handle_info(read, #state{socket=Socket} = State) ->
+handle_info(read, #state{socket = Socket} = State) ->
     case read_length(Socket) of
         {ok, Length} ->
             {ok, Data} = gen_tcp:recv(Socket, Length),
@@ -139,21 +140,22 @@ handle_info(read, #state{socket=Socket} = State) ->
 
             Metrics = protobuf_to_metrics(Payload, State#state.filters),
 
-            lists:foreach(fun({M, V, TS}) ->
-                                  statser_router:line(M, V, TS),
-                                  statser_instrumentation:increment(<<"protobuf.handled-values">>)
-                          end, Metrics),
+            lists:foreach(
+                fun({M, V, TS}) ->
+                    statser_router:line(M, V, TS),
+                    statser_instrumentation:increment(<<"protobuf.handled-values">>)
+                end,
+                Metrics
+            ),
 
             self() ! read,
             {noreply, State};
         error ->
             {stop, normal, State}
     end;
-
 handle_info({tcp_closed, Sock}, State) ->
     ?LOG_INFO("socket ~w closed [~w]", [Sock, self()]),
     {stop, normal, State};
-
 handle_info(Info, State) ->
     ?LOG_WARNING("expected message in protobuf listener: ~p", [Info]),
     {noreply, State}.
@@ -205,24 +207,28 @@ read_length(Socket) ->
             error
     end.
 
-
 extract_metric_values(Metric, Points) ->
-    lists:map(fun(#'Point'{value=V, timestamp=TS}) ->
-                      {Metric, V, TS}
-              end, Points).
+    lists:map(
+        fun(#'Point'{value = V, timestamp = TS}) ->
+            {Metric, V, TS}
+        end,
+        Points
+    ).
 
-
-protobuf_to_metrics(#'Payload'{metrics=Metrics}, Filters) ->
-    lists:flatmap(fun(#'Metric'{metric=M, points=Ps}) ->
-                          Metric = list_to_binary(M),
-                          case statser_config:metric_passes_filters(Metric, Filters) of
-                              true ->
-                                  extract_metric_values(Metric, Ps);
-                              false ->
-                                  statser_instrumentation:increment(<<"metrics-blacklisted">>),
-                                  []
-                          end
-                  end, Metrics).
+protobuf_to_metrics(#'Payload'{metrics = Metrics}, Filters) ->
+    lists:flatmap(
+        fun(#'Metric'{metric = M, points = Ps}) ->
+            Metric = list_to_binary(M),
+            case statser_config:metric_passes_filters(Metric, Filters) of
+                true ->
+                    extract_metric_values(Metric, Ps);
+                false ->
+                    statser_instrumentation:increment(<<"metrics-blacklisted">>),
+                    []
+            end
+        end,
+        Metrics
+    ).
 
 %%
 %% TESTS
@@ -231,32 +237,35 @@ protobuf_to_metrics(#'Payload'{metrics=Metrics}, Filters) ->
 -ifdef(TEST).
 
 metric_to_payload(Metric, Points) ->
-    MS = [#'Metric'{metric=Metric, points=Points}],
-    #'Payload'{metrics=MS}.
-
+    MS = [#'Metric'{metric = Metric, points = Points}],
+    #'Payload'{metrics = MS}.
 
 pt(Value, TS) ->
-    #'Point'{value=Value, timestamp=TS}.
-
+    #'Point'{value = Value, timestamp = TS}.
 
 mk_pattern(Expr) ->
     {ok, Pattern} = re:compile(Expr, [no_auto_capture]),
-    #metric_pattern{name=Expr, pattern=Pattern}.
-
+    #metric_pattern{name = Expr, pattern = Pattern}.
 
 protobuf_to_metrics_test_() ->
     MS1 = metric_to_payload("foo.bar", []),
     MS2 = metric_to_payload("foo.bar", [pt(100, 10), pt(200, 20), pt(300, 30)]),
     MS3 = metric_to_payload("ham.eggs", [pt(100, 10), pt(200, 20), pt(300, 30)]),
 
-    Filters = #metric_filters{blacklist=[mk_pattern("^foo")]},
+    Filters = #metric_filters{blacklist = [mk_pattern("^foo")]},
 
-    [?_assertEqual([], protobuf_to_metrics(MS1, none)),
-     ?_assertEqual([{<<"foo.bar">>, 100, 10},
-                    {<<"foo.bar">>, 200, 20},
-                    {<<"foo.bar">>, 300, 30}],
-                   protobuf_to_metrics(MS2, none)),
-     ?_assertEqual([], protobuf_to_metrics(MS2, Filters)),
-     ?_assertEqual(3, length(protobuf_to_metrics(MS3, Filters)))].
+    [
+        ?_assertEqual([], protobuf_to_metrics(MS1, none)),
+        ?_assertEqual(
+            [
+                {<<"foo.bar">>, 100, 10},
+                {<<"foo.bar">>, 200, 20},
+                {<<"foo.bar">>, 300, 30}
+            ],
+            protobuf_to_metrics(MS2, none)
+        ),
+        ?_assertEqual([], protobuf_to_metrics(MS2, Filters)),
+        ?_assertEqual(3, length(protobuf_to_metrics(MS3, Filters)))
+    ].
 
 -endif.

@@ -31,12 +31,12 @@
 -export([init/1]).
 
 -define(WORKER(Id, Mod, Args),
-        {Id, {Mod, start_link, Args},
-         permanent, 5000, worker, [Mod]}).
+    {Id, {Mod, start_link, Args}, permanent, 5000, worker, [Mod]}
+).
 
 -define(SUP(Id, Mod, Args),
-        {Id, {Mod, start_link, Args},
-         permanent, infinity, supervisor, [Mod]}).
+    {Id, {Mod, start_link, Args}, permanent, infinity, supervisor, [Mod]}
+).
 
 %%%===================================================================
 %%% API functions
@@ -86,61 +86,81 @@ init([]) ->
     Limits = statser_config:get_rate_limits(),
 
     UdpChild =
-    case statser_config:udp_is_enabled(UdpConfig) of
-        true -> [?WORKER(udp_listener, statser_listener_udp, [UdpConfig])];
-        false -> []
-    end,
+        case statser_config:udp_is_enabled(UdpConfig) of
+            true -> [?WORKER(udp_listener, statser_listener_udp, [UdpConfig])];
+            false -> []
+        end,
 
     ProtobufSup =
-    case statser_config:protobuf_is_enabled(ProtobufConfig) of
-        true ->
-            [?WORKER(protobuf_listeners, statser_listeners_parent,
-                     [#listener_config{
-                         supervisor=protobuf_listeners,
-                         child_name=statser_listener_proto,
-                         port=ProtobufConfig#protobuf_config.port,
-                         listeners=10
-                        }])];
-        false -> []
-    end,
+        case statser_config:protobuf_is_enabled(ProtobufConfig) of
+            true ->
+                [
+                    ?WORKER(
+                        protobuf_listeners,
+                        statser_listeners_parent,
+                        [
+                            #listener_config{
+                                supervisor = protobuf_listeners,
+                                child_name = statser_listener_proto,
+                                port = ProtobufConfig#protobuf_config.port,
+                                listeners = 10
+                            }
+                        ]
+                    )
+                ];
+            false ->
+                []
+        end,
 
     ?LOG_INFO("start listening for API requests on port ~w", [ApiConfig#api_config.port]),
 
-    Children = [?WORKER(listeners, statser_listeners_parent,
-                        [#listener_config{
-                            supervisor=listeners,
-                            child_name=statser_listener,
-                            port=TcpConfig#tcp_config.port,
-                            listeners=20,
-                            options=[{packet, line}]
-                           }]),
-                ?SUP(metrics, statser_metrics_sup, []),
-                % event manager
-                ?WORKER(statser_event, statser_event, []),
-                % health endpoint
-                ?WORKER(health, statser_health, []),
-                % metrics router
-                ?WORKER(router, statser_router, []),
-                % finder
-                ?WORKER(finder, statser_finder, []),
-                % instrumentation service
-                ?WORKER(instrumentation, statser_instrumentation, []),
-                % metrics watcher
-                ?WORKER(metrics_watcher, statser_metrics_watcher, []),
-                % dispatcher
-                ?WORKER(dispatcher, statser_dispatcher, []),
-                % rate limiters
-                ?WORKER(create_limiter, statser_rate_limiter,
-                       [create_limiter, <<"creates">>, Limits#rate_limit_config.creates_per_sec]),
-                ?WORKER(update_limiter, statser_rate_limiter,
-                       [update_limiter, <<"updates">>, Limits#rate_limit_config.updates_per_sec]),
-                % API
-                ?WORKER(api, elli, [[{callback, statser_api}, {port, ApiConfig#api_config.port}]]),
+    Children = [
+        ?WORKER(
+            listeners,
+            statser_listeners_parent,
+            [
+                #listener_config{
+                    supervisor = listeners,
+                    child_name = statser_listener,
+                    port = TcpConfig#tcp_config.port,
+                    listeners = 20,
+                    options = [{packet, line}]
+                }
+            ]
+        ),
+        ?SUP(metrics, statser_metrics_sup, []),
+        % event manager
+        ?WORKER(statser_event, statser_event, []),
+        % health endpoint
+        ?WORKER(health, statser_health, []),
+        % metrics router
+        ?WORKER(router, statser_router, []),
+        % finder
+        ?WORKER(finder, statser_finder, []),
+        % instrumentation service
+        ?WORKER(instrumentation, statser_instrumentation, []),
+        % metrics watcher
+        ?WORKER(metrics_watcher, statser_metrics_watcher, []),
+        % dispatcher
+        ?WORKER(dispatcher, statser_dispatcher, []),
+        % rate limiters
+        ?WORKER(
+            create_limiter,
+            statser_rate_limiter,
+            [create_limiter, <<"creates">>, Limits#rate_limit_config.creates_per_sec]
+        ),
+        ?WORKER(
+            update_limiter,
+            statser_rate_limiter,
+            [update_limiter, <<"updates">>, Limits#rate_limit_config.updates_per_sec]
+        ),
+        % API
+        ?WORKER(api, elli, [[{callback, statser_api}, {port, ApiConfig#api_config.port}]]),
 
-                % REPLICATION
-                % discoverer
-                ?WORKER(discoverer, statser_discoverer, [])
-               ],
+        % REPLICATION
+        % discoverer
+        ?WORKER(discoverer, statser_discoverer, [])
+    ],
 
     {ok, {{one_for_one, 5, 10}, Children ++ UdpChild ++ ProtobufSup}}.
 

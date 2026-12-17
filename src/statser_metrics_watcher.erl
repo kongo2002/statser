@@ -23,17 +23,18 @@
 -export([start_link/0]).
 
 %% gen_server callbacks
--export([init/1,
-         handle_call/3,
-         handle_cast/2,
-         handle_info/2,
-         terminate/2,
-         code_change/3]).
+-export([
+    init/1,
+    handle_call/3,
+    handle_cast/2,
+    handle_info/2,
+    terminate/2,
+    code_change/3
+]).
 
 -record(state, {timer}).
 
 -define(HEARTBEAT_INTERVAL_SECONDS, 60).
-
 
 %%%===================================================================
 %%% API
@@ -113,12 +114,14 @@ handle_info(heartbeat, State) ->
 
     ?LOG_DEBUG("checking ~p metric handlers' heartbeats", [length(Handlers)]),
 
-    lists:foreach(fun({_Path, Pid}) ->
-                          gen_server:cast(Pid, check_heartbeat)
-                  end, Handlers),
+    lists:foreach(
+        fun({_Path, Pid}) ->
+            gen_server:cast(Pid, check_heartbeat)
+        end,
+        Handlers
+    ),
 
     {noreply, schedule_heartbeat_timer(State)};
-
 handle_info(_Info, State) ->
     {noreply, State}.
 
@@ -133,7 +136,7 @@ handle_info(_Info, State) ->
 %% @spec terminate(Reason, State) -> void()
 %% @end
 %%--------------------------------------------------------------------
-terminate(_Reason, #state{timer=Timer}) ->
+terminate(_Reason, #state{timer = Timer}) ->
     ?LOG_INFO("terminating metrics watcher at ~w", [self()]),
     erlang:cancel_timer(Timer, [{async, true}]),
     ok.
@@ -156,5 +159,4 @@ code_change(_OldVsn, State, _Extra) ->
 schedule_heartbeat_timer(State) ->
     Interval = ?HEARTBEAT_INTERVAL_SECONDS * ?MILLIS_PER_SEC,
     Timer = erlang:send_after(Interval, self(), heartbeat),
-    State#state{timer=Timer}.
-
+    State#state{timer = Timer}.

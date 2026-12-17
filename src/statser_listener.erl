@@ -22,12 +22,14 @@
 -export([start_link/1]).
 
 %% gen_server callbacks
--export([init/1,
-         handle_call/3,
-         handle_cast/2,
-         handle_info/2,
-         terminate/2,
-         code_change/3]).
+-export([
+    init/1,
+    handle_call/3,
+    handle_cast/2,
+    handle_info/2,
+    terminate/2,
+    code_change/3
+]).
 
 -record(state, {socket, pattern, filters}).
 
@@ -65,7 +67,7 @@ init(Socket) ->
 
     gen_server:cast(self(), {accept, Socket}),
 
-    {ok, #state{socket=none}}.
+    {ok, #state{socket = none}}.
 
 %%--------------------------------------------------------------------
 %% @private
@@ -107,8 +109,7 @@ handle_cast({accept, Socket}, State) ->
     % trigger new listener
     statser_listeners_parent:start_listener(listeners),
 
-    {noreply, State#state{socket=LSocket, pattern=Pattern, filters=Filters}};
-
+    {noreply, State#state{socket = LSocket, pattern = Pattern, filters = Filters}};
 handle_cast(_Msg, State) ->
     {noreply, State}.
 
@@ -138,11 +139,9 @@ handle_info({tcp, _Sock, Data}, State) ->
 
     listen(State#state.socket),
     {noreply, State};
-
 handle_info({tcp_closed, Sock}, State) ->
     ?LOG_DEBUG("socket ~w closed [~w]", [Sock, self()]),
     {stop, normal, State};
-
 handle_info(Info, State) ->
     ?LOG_WARNING("expected message in protobuf listener: ~p", [Info]),
     {noreply, State}.
@@ -185,20 +184,18 @@ code_change(_OldVsn, State, _Extra) ->
 listen(Socket) ->
     inet:setopts(Socket, [{active, once}]).
 
-process_line(#state{pattern=Pattern, filters=Filters}, Data) ->
+process_line(#state{pattern = Pattern, filters = Filters}, Data) ->
     case binary:split(Data, Pattern, [global, trim_all]) of
         % usual graphite format: 'path value timestamp'
         [Path, ValueBS, TimeStampBS] ->
             Value = statser_util:to_number(ValueBS),
             TimeStamp = to_epoch(TimeStampBS),
             {filter_path(Path, Filters), Value, TimeStamp};
-
         % graphite format w/o timestamp: 'path value'
         [Path, ValueBS] ->
             Value = statser_util:to_number(ValueBS),
             TimeStamp = statser_util:seconds(),
             {filter_path(Path, Filters), Value, {ok, TimeStamp}};
-
         _Otherwise ->
             error
     end.
@@ -215,4 +212,3 @@ to_epoch(Binary) ->
         {error, _} -> error;
         {Result, _Rest} -> {ok, Result}
     end.
-

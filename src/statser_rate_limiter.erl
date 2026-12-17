@@ -24,17 +24,20 @@
 -include("statser.hrl").
 
 %% API
--export([start_link/3,
-         change_limit/2]).
+-export([
+    start_link/3,
+    change_limit/2
+]).
 
 %% gen_server callbacks
--export([init/1,
-         handle_call/3,
-         handle_cast/2,
-         handle_info/2,
-         terminate/2,
-         code_change/3]).
-
+-export([
+    init/1,
+    handle_call/3,
+    handle_cast/2,
+    handle_info/2,
+    terminate/2,
+    code_change/3
+]).
 
 -record(state, {limit, remaining, interval, timer, name, pending, members, len}).
 
@@ -52,10 +55,8 @@
 start_link(Type, Name, Limit) ->
     gen_server:start_link({local, Type}, ?MODULE, [Type, Name, Limit], []).
 
-
 change_limit(Type, Limit) ->
     gen_server:cast(Type, {change_limit, Limit}).
-
 
 %%%===================================================================
 %%% gen_server callbacks
@@ -79,13 +80,15 @@ init([Type, Name, LimitPerSec]) ->
     % that's why we calculate the rate limit to a minimum interval of 100 ms
     {IntervalInMillis, LimitPerInterval} = to_millis_interval(LimitPerSec),
 
-    State = #state{limit=LimitPerInterval,
-                   remaining=LimitPerInterval,
-                   interval=IntervalInMillis,
-                   name=Name,
-                   pending=queue:new(),
-                   members=sets:new(),
-                   len=0},
+    State = #state{
+        limit = LimitPerInterval,
+        remaining = LimitPerInterval,
+        interval = IntervalInMillis,
+        name = Name,
+        pending = queue:new(),
+        members = sets:new(),
+        len = 0
+    },
 
     alive(Name),
     {ok, schedule_refill(State)}.
@@ -111,7 +114,6 @@ handle_call(drain, _From, State) ->
         none ->
             {reply, none, State}
     end;
-
 handle_call(_Request, _From, State) ->
     Reply = ok,
     {reply, Reply, State}.
@@ -129,17 +131,17 @@ handle_call(_Request, _From, State) ->
 handle_cast({drain, Reply, To}, State) ->
     NewState = drain(State, Reply, To),
     {noreply, NewState};
-
-handle_cast({change_limit, LimitRequest}, #state{interval=Interval, limit=Limit} = State) ->
+handle_cast({change_limit, LimitRequest}, #state{interval = Interval, limit = Limit} = State) ->
     case to_millis_interval(LimitRequest) of
         {Interval, Limit} ->
-            ?LOG_DEBUG("rate-limiter [~s]: limit change request to ~p/sec does not change", [State#state.name, LimitRequest]),
+            ?LOG_DEBUG("rate-limiter [~s]: limit change request to ~p/sec does not change", [
+                State#state.name, LimitRequest
+            ]),
             {noreply, State};
         {ChangedInterval, ChangedLimit} ->
             ?LOG_INFO("rate-limiter [~s]: limit change request to ~p/sec", [State#state.name, LimitRequest]),
-            {noreply, State#state{interval=ChangedInterval, limit=ChangedLimit}}
+            {noreply, State#state{interval = ChangedInterval, limit = ChangedLimit}}
     end;
-
 handle_cast(_Cast, State) ->
     {noreply, State}.
 
@@ -153,7 +155,7 @@ handle_cast(_Cast, State) ->
 %%                                   {stop, Reason, State}
 %% @end
 %%--------------------------------------------------------------------
-handle_info(refill, #state{limit=Limit, name=Name} = State) ->
+handle_info(refill, #state{limit = Limit, name = Name} = State) ->
     statser_instrumentation:record(<<Name/binary, "-queue-size">>, State#state.len),
 
     Members = State#state.members,
@@ -161,21 +163,20 @@ handle_info(refill, #state{limit=Limit, name=Name} = State) ->
     Drained = Limit - Remaining,
     NewLen = State#state.len - Drained,
 
-    NewState = State#state{remaining=Remaining,
-                           pending=Pending,
-                           members=Members0,
-                           len=NewLen},
+    NewState = State#state{
+        remaining = Remaining,
+        pending = Pending,
+        members = Members0,
+        len = NewLen
+    },
 
     {noreply, schedule_refill(NewState)};
-
 handle_info({drain, Reply, To}, State) ->
     NewState = drain(State, Reply, To),
     {noreply, NewState};
-
-handle_info(health, #state{name=Name} = State) ->
+handle_info(health, #state{name = Name} = State) ->
     alive(Name),
     {noreply, State};
-
 handle_info(Info, State) ->
     ?LOG_WARNING("rate-limiter: unhandled message ~p", [Info]),
     {noreply, State}.
@@ -213,32 +214,25 @@ code_change(_OldVsn, State, _Extra) ->
 alive(Name) ->
     statser_health:alive(<<Name/binary, "-rate-limiter">>).
 
-
-schedule_refill(#state{interval=Interval} = State) ->
+schedule_refill(#state{interval = Interval} = State) ->
     Timer = erlang:send_after(Interval, self(), refill),
-    State#state{timer=Timer}.
-
+    State#state{timer = Timer}.
 
 to_millis_interval(LimitPerSec) ->
     IntervalInMillis = max(?MILLIS_PER_SEC div LimitPerSec, 100),
     LimitPerInterval = LimitPerSec div (?MILLIS_PER_SEC div IntervalInMillis),
     {IntervalInMillis, LimitPerInterval}.
 
-
-drain(#state{remaining=Rem} = State) when Rem > 0 ->
-    {ok, State#state{remaining=Rem-1}};
-
-drain(#state{name=Name}) ->
+drain(#state{remaining = Rem} = State) when Rem > 0 ->
+    {ok, State#state{remaining = Rem - 1}};
+drain(#state{name = Name}) ->
     dropped(Name),
     none.
 
-
-drain(#state{remaining=Rem} = State, Reply, To) when Rem > 0 ->
+drain(#state{remaining = Rem} = State, Reply, To) when Rem > 0 ->
     To ! Reply,
-    State#state{remaining=Rem-1};
-
-
-drain(#state{name=Name, members=Members} = State, Reply, To) ->
+    State#state{remaining = Rem - 1};
+drain(#state{name = Name, members = Members} = State, Reply, To) ->
     case sets:is_element(To, Members) of
         false ->
             dropped(Name),
@@ -247,17 +241,16 @@ drain(#state{name=Name, members=Members} = State, Reply, To) ->
             Pending = queue:in(Item, State#state.pending),
             NewLen = State#state.len + 1,
             Members0 = sets:add_element(To, Members),
-            State#state{pending=Pending, members=Members0, len=NewLen};
+            State#state{pending = Pending, members = Members0, len = NewLen};
         true ->
             State
     end.
 
-
 dropped(Name) ->
     statser_instrumentation:increment(<<Name/binary, "-dropped">>).
 
-
-drain_queue(Queue, Members, 0) -> {Queue, Members, 0};
+drain_queue(Queue, Members, 0) ->
+    {Queue, Members, 0};
 drain_queue(Queue, Members, Remaining) ->
     case queue:out(Queue) of
         {empty, _Q} ->
@@ -265,7 +258,7 @@ drain_queue(Queue, Members, Remaining) ->
         {{value, {Reply, To}}, Q} ->
             To ! Reply,
             Members0 = sets:del_element(To, Members),
-            drain_queue(Q, Members0, Remaining-1)
+            drain_queue(Q, Members0, Remaining - 1)
     end.
 
 %%
@@ -279,76 +272,77 @@ setup() ->
     {ok, Pid} = gen_server:start_link(?MODULE, [test, <<"test">>, 2], []),
     Pid.
 
-
 cleanup(Pid) ->
     exit(Pid, kill),
     ?assertEqual(false, is_process_alive(Pid)).
 
-
 rate_limiter_test_() ->
-    {foreach, fun setup/0, fun cleanup/1,
-     [fun drain_possible/1,
-      fun drain_exceeded/1,
-      fun drain_callback_info/1,
-      fun drain_callback_cast/1
-     ]}.
-
+    {foreach, fun setup/0, fun cleanup/1, [
+        fun drain_possible/1,
+        fun drain_exceeded/1,
+        fun drain_callback_info/1,
+        fun drain_callback_cast/1
+    ]}.
 
 drain_possible(Pid) ->
     fun() ->
-            % limiter is configured with 2/sec
-            ?assertEqual(ok, gen_server:call(Pid, drain)),
-            timer:sleep(600),
-            ?assertEqual(ok, gen_server:call(Pid, drain))
+        % limiter is configured with 2/sec
+        ?assertEqual(ok, gen_server:call(Pid, drain)),
+        timer:sleep(600),
+        ?assertEqual(ok, gen_server:call(Pid, drain))
     end.
-
 
 drain_exceeded(Pid) ->
     fun() ->
-            % limiter is configured with 2/sec
-            ?assertEqual(ok, gen_server:call(Pid, drain)),
-            timer:sleep(600),
-            ?assertEqual(ok, gen_server:call(Pid, drain)),
-            % this one should fail
-            ?assertEqual(none, gen_server:call(Pid, drain))
+        % limiter is configured with 2/sec
+        ?assertEqual(ok, gen_server:call(Pid, drain)),
+        timer:sleep(600),
+        ?assertEqual(ok, gen_server:call(Pid, drain)),
+        % this one should fail
+        ?assertEqual(none, gen_server:call(Pid, drain))
     end.
-
 
 drain_callback_info(Pid) ->
     ReceiveWithin = fun(Timeout, Cmd) ->
-                            Pid ! {drain, Cmd, self()},
-                            receive
-                                Resp when Resp == Cmd ->
-                                    Cmd
-                            after Timeout ->
-                                      none
-                            end
-                    end,
+        Pid ! {drain, Cmd, self()},
+        receive
+            Resp when Resp == Cmd ->
+                Cmd
+        after Timeout ->
+            none
+        end
+    end,
     fun() ->
-            % basically immediate response expected
-            ?assertEqual(foo, ReceiveWithin(100, foo)),
-            % at least 500 ms
-            ?assertEqual(foo, ReceiveWithin(600, foo)),
-            % shouldn't get a response that fast
-            ?assertEqual(none, ReceiveWithin(100, foo))
+        % basically immediate response expected
+        ?assertEqual(foo, ReceiveWithin(100, foo)),
+        % at least 500 ms
+        ?assertEqual(foo, ReceiveWithin(600, foo)),
+        % shouldn't get a response that fast
+        ?assertEqual(none, ReceiveWithin(100, foo))
     end.
 
 drain_callback_cast(Pid) ->
     fun() ->
-            Self = self(),
-            ExpectCmd = fun() ->
-                                gen_server:cast(Pid, {drain, foo, self()}),
-                                receive
-                                    Resp when Resp == foo ->
-                                        Self ! ok
-                                after 1600 ->
-                                          none
-                                end
-                        end,
+        Self = self(),
+        ExpectCmd = fun() ->
+            gen_server:cast(Pid, {drain, foo, self()}),
+            receive
+                Resp when Resp == foo ->
+                    Self ! ok
+            after 1600 ->
+                none
+            end
+        end,
 
-            [spawn_link(ExpectCmd) || _P <- lists:seq(1, 3)],
-            Results = [receive ok -> ok after 1600 -> none end || _P <- lists:seq(1, 3)],
+        [spawn_link(ExpectCmd) || _P <- lists:seq(1, 3)],
+        Results = [
+            receive
+                ok -> ok
+            after 1600 -> none
+            end
+         || _P <- lists:seq(1, 3)
+        ],
 
-            ?assertEqual([ok, ok, ok], Results)
+        ?assertEqual([ok, ok, ok], Results)
     end.
 -endif.
