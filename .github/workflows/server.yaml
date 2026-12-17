@@ -29,6 +29,8 @@ jobs:
         rebar3-version: "3.28.1"
     - name: Format
       run: rebar3 fmt --check
+    - name: Lint
+      run: rebar3 as lint lint
     - name: Compile
       run: rebar3 compile
     - name: Xref
