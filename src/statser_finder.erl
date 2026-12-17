@@ -690,11 +690,9 @@ get_suffix(File) ->
     get_suffix(lists:reverse(File), 4, []).
 
 get_suffix([], _X, Suffix) ->
-    % string:lowercase since OTP 20
-    {lists:reverse([]), string:to_lower(Suffix)};
+    {lists:reverse([]), string:lowercase(Suffix)};
 get_suffix(File, 0, Suffix) ->
-    % string:lowercase since OTP 20
-    {lists:reverse(File), string:to_lower(Suffix)};
+    {lists:reverse(File), string:lowercase(Suffix)};
 get_suffix([H | Ts], X, Suffix) ->
     get_suffix(Ts, X - 1, [H | Suffix]).
 

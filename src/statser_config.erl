@@ -431,7 +431,7 @@ parse_retentions(_) -> [].
 parse_retentions([], Acc) ->
     Acc;
 parse_retentions([RawRetention | Rs], Acc) when is_list(RawRetention) ->
-    case string:tokens(RawRetention, ":") of
+    case string:lexemes(RawRetention, ":") of
         [SecStr, PointStr] ->
             Duration = parse_duration(SecStr),
             Retention = parse_duration(PointStr),
