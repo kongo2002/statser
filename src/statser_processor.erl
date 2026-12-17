@@ -62,60 +62,41 @@ fetch_data(Paths, From, Until, Now) ->
 % this should usually be the case as soon as the metric_handler
 % is registered with the statser_finder
 fetch_inner({Path, {local, Pid}}, From, Until, Now) when is_pid(Pid) ->
-    Result = gen_server:call(Pid, {fetch, From, Until, Now}, ?TIMEOUT),
-    case Result of
-        #series{} -> [Result#series{target = Path}];
-        _Error -> []
-    end;
+    with_target(Path, gen_server:call(Pid, {fetch, From, Until, Now}, ?TIMEOUT));
 % we do have a remote pid to call directly -> let's do that
 fetch_inner({Path, {remote, Node, Pid}}, From, Until, Now) when is_pid(Pid) ->
     ?LOG_DEBUG("fetching from remote [~p] ~p: '~s'", [Node, Pid, Path]),
-
-    try
-        Result = gen_server:call(Pid, {fetch, From, Until, Now}, ?TIMEOUT),
-        case Result of
-            #series{} -> [Result#series{target = Path}];
-            _Error -> []
-        end
-    catch
-        exit:{{nodedown, Node}, _} ->
-            ?LOG_WARNING("remote fetch call failed - node ~p is down", [Node]),
-
-            % 'nodedown' is a clear indication that the given node is not available
-            % anymore - but we did try to reach it just now
-            % that's why we publish a 'down' for that given node using the event bus
-            statser_event:notify({down, Node}),
-
-            [];
-        Class:Reason ->
-            ?LOG_WARNING("remote fetch call failed with: ~p:~p", [Class, Reason]),
-            []
-    end;
+    remote_fetch(Node, fun() ->
+        with_target(Path, gen_server:call(Pid, {fetch, From, Until, Now}, ?TIMEOUT))
+    end);
 % this is a remote metrics but without an associated handler pid
 % so we just call the remote's dispatcher for now
 fetch_inner({Path, {remote, Node, _Pid}}, From, Until, Now) ->
     ?LOG_DEBUG("fetching from remote [~p] via dispatcher: '~s'", [Node, Path]),
-
-    try
+    remote_fetch(Node, fun() ->
         gen_server:call({statser_dispatcher, Node}, {fetch, Path, From, Until, Now}, ?TIMEOUT)
-    catch
-        exit:{{nodedown, Node}, _} ->
-            ?LOG_WARNING("remote fetch call failed - node ~p is down", [Node]),
-
-            % 'nodedown' is a clear indication that the given node is not available
-            % anymore - but we did try to reach it just now
-            % that's why we publish a 'down' for that given node using the event bus
-            statser_event:notify({down, Node}),
-
-            [];
-        Class:Reason ->
-            ?LOG_WARNING("remote fetch call failed with: ~p:~p", [Class, Reason]),
-            []
-    end;
+    end);
 % otherwise we will request the metric_handler's pid from the
 % ETS table or even fetch the file directly from disk instead
 fetch_inner({Path, _Handler}, From, Until, Now) ->
     statser_dispatcher:fetch(Path, From, Until, Now).
+
+with_target(Path, #series{} = Series) -> [Series#series{target = Path}];
+with_target(_Path, _Error) -> [].
+
+remote_fetch(Node, Fetch) ->
+    try
+        Fetch()
+    catch
+        exit:{{nodedown, Node}, _} ->
+            ?LOG_WARNING("remote fetch call failed - node ~p is down", [Node]),
+            % nodedown means the node was unreachable just now, so tell the cluster via the event bus
+            statser_event:notify({down, Node}),
+            [];
+        Class:Reason ->
+            ?LOG_WARNING("remote fetch call failed with: ~p:~p", [Class, Reason]),
+            []
+    end.
 
 % absolute
 -spec evaluate_call(binary(), [term()], integer(), integer(), integer()) -> [series()].
