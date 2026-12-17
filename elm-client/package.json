@@ -20,6 +20,7 @@
     "dev": "webpack --mode development",
     "client": "webpack serve --port 3030 --mode development",
     "format": "elm-format --yes src",
-    "check-format": "elm-format --validate src"
+    "check-format": "elm-format --validate src",
+    "lint": "elm-review"
   }
 }
