@@ -2,8 +2,6 @@
   "private": true,
   "packageManager": "pnpm@12.29.0",
   "dependencies": {
-    "elm-webpack-loader": "^5.0.0",
-    "file-loader": "^1.1.11",
     "uikit": "^3.0.0-beta.40"
   },
   "devDependencies": {
@@ -11,16 +9,15 @@
     "elm-format": "0.8.8",
     "elm-review": "2.13.5",
     "elm-test": "0.19.1-revision18",
-    "webpack": "^4.5.0",
-    "webpack-cli": "^4.8.0",
-    "webpack-dev-server": "^3.11.2"
+    "vite": "8.4.4",
+    "vite-plugin-elm": "4.0.0"
   },
   "scripts": {
-    "build": "webpack --mode production",
-    "dev": "webpack --mode development",
-    "client": "webpack serve --port 3030 --mode development",
+    "build": "vite build",
+    "lint": "elm-review",
+    "client": "vite",
     "format": "elm-format --yes src",
-    "check-format": "elm-format --validate src",
-    "lint": "elm-review"
-  }
+    "check-format": "elm-format --validate src"
+  },
+  "type": "module"
 }

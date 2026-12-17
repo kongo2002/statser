@@ -1,6 +1,6 @@
-SRCS    := $(wildcard src/*)
+SRCS    := $(wildcard src/* public/*) index.html vite.config.js
 DEPS    := package.json pnpm-lock.yaml elm.json
-TARGETS := dist/app.js
+TARGETS := dist/index.html
 
 .PHONY:	all build clean rebuild
 
@@ -13,6 +13,6 @@ $(TARGETS): $(SRCS) $(DEPS)
 	pnpm build
 
 clean:
-	@rm -f $(TARGETS)
+	@rm -rf dist
 
 rebuild: clean build

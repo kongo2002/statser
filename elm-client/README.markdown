@@ -7,7 +7,7 @@ is written in [Elm][elm].
 
 ## Building
 
-The project is a usual npm package built via [webpack][webpack] and managed
+The project is a usual npm package built via [vite][vite] and managed
 with [pnpm][pnpm].
 
 
@@ -29,6 +29,12 @@ $ pnpm build
 ```
 
 
+### development
+
+`pnpm client` starts a dev server on port 3030 that proxies API requests to a
+statser instance on `localhost:8080`.
+
+
 [elm]: http://elm-lang.org/
-[webpack]: https://webpack.js.org
+[vite]: https://vite.dev
 [pnpm]: https://pnpm.io/
