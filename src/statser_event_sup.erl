@@ -17,11 +17,7 @@
 -behaviour(gen_server).
 
 %% API
--export([
-    start_link/3,
-    start_link/4,
-    stop/1
-]).
+-export([start_link/3]).
 
 %% gen_server callbacks
 -export([
@@ -37,22 +33,11 @@
 %%% API
 %%%===================================================================
 
-% instead of 'gen_event:add_sup_handler()' use 'statser_event_sup:start_link()'
-%
-% named processes shall use:
-%   'statser_event_sup:start_link({local, name}, ...)'
-
+% the handler is added via add_sup_handler and this process is linked to its caller,
+% so a crashing handler takes the caller down and gets re-added on its restart
 -spec start_link(gen_server:server_ref(), gen_event:handler(), gen_event:handler_args()) -> gen_server:start_ret().
 start_link(Manager, Handler, Args) ->
     gen_server:start_link(statser_event_sup, {Manager, Handler, Args}, []).
-
--spec start_link(gen_server:server_name(), gen_server:server_ref(), gen_event:handler(), gen_event:handler_args()) ->
-    gen_server:start_ret().
-start_link(ServerName, Manager, Handler, Args) ->
-    gen_server:start_link(ServerName, statser_event_sup, {Manager, Handler, Args}, []).
-
-stop(Pid) ->
-    gen_server:call(Pid, stop).
 
 %%%===================================================================
 %%% gen_server callbacks
@@ -66,8 +51,6 @@ init({Manager, Handler, Args}) ->
             {stop, Error}
     end.
 
-handle_call(stop, _From, State) ->
-    {stop, normal, ok, State};
 handle_call(_Request, _From, State) ->
     {reply, ok, State}.
 

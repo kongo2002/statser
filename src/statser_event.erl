@@ -19,8 +19,7 @@
 -export([
     start_link/0,
     start_link/1,
-    notify/1,
-    stop/1
+    notify/1
 ]).
 
 %% gen_event callbacks
@@ -46,9 +45,6 @@ start_link(Fun) ->
 notify(Event) ->
     gen_event:notify(?MODULE, Event).
 
-stop(Pid) ->
-    statser_event_sup:stop(Pid).
-
 %%%===================================================================
 %%% gen_event callbacks
 %%%===================================================================
@@ -56,14 +52,9 @@ stop(Pid) ->
 init(Func) ->
     {ok, Func}.
 
-handle_event(Event, Fun) when is_function(Fun, 1) ->
+handle_event(Event, Fun) ->
     Fun(Event),
-    {ok, Fun};
-handle_event(Event, {Fun, Acc}) when is_function(Fun, 2) ->
-    Acc0 = Fun(Event, Acc),
-    {ok, {Fun, Acc0}};
-handle_event(_Event, State) ->
-    {ok, State}.
+    {ok, Fun}.
 
 handle_call(_Request, State) ->
     Reply = ok,
