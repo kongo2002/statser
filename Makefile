@@ -19,6 +19,7 @@ start: all
 
 test:
 	rebar3 eunit
+	rebar3 ct
 
 clean:
 	@rm -rf _build

@@ -37,5 +37,7 @@ jobs:
       run: rebar3 dialyzer
     - name: Tests
       run: rebar3 eunit
+    - name: Integration tests
+      run: rebar3 ct
 
 # vim: set et sw=2 sts=2:
