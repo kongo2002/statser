@@ -2,7 +2,7 @@
   "private": true,
   "packageManager": "pnpm@12.29.0",
   "dependencies": {
-    "uikit": "^3.0.0-beta.40"
+    "uikit": "3.25.33"
   },
   "devDependencies": {
     "elm": "0.19.1-6",

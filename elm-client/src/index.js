@@ -1,5 +1,7 @@
 'use strict';
 
+import 'uikit/dist/css/uikit.min.css';
+import './style.css';
 import UIkit from 'uikit';
 import Icons from 'uikit/dist/js/uikit-icons';
 

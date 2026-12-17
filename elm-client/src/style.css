@@ -1,0 +1,30 @@
+.uk-navbar-container:not(.uk-navbar-transparent) {
+  background: #1e87f0;
+}
+
+.uk-navbar-nav > li > a {
+  color: #ccc;
+}
+
+.uk-navbar-nav > li:hover > a {
+  color: #fff;
+}
+
+.uk-navbar-nav > li > a:active,
+.uk-navbar-nav > li.uk-active > a {
+  color: #eee;
+}
+
+.line {
+  fill: none;
+  stroke: #007bff;
+  stroke-width: 3px;
+}
+
+.legend {
+  font-size: 80%;
+}
+
+table#metrics {
+  cursor: pointer;
+}

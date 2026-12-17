@@ -1,4 +1,4 @@
-SRCS    := $(wildcard src/* public/*) index.html vite.config.js
+SRCS    := $(wildcard src/*) index.html vite.config.js
 DEPS    := package.json pnpm-lock.yaml elm.json
 TARGETS := dist/index.html
 
