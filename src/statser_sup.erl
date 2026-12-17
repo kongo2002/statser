@@ -46,10 +46,9 @@ init([]) ->
     ?LOG_INFO("initial load of configuration"),
     ok = statser_config:load_config(),
 
-    % initialize ets table
-    % TODO: does this belong in here?
-    % TODO: investigate into 'read_concurrency'
-    ets:new(metrics, [set, named_table, public]),
+    % owned by the top supervisor so the path -> handler registry
+    % outlives crashes of any single worker
+    ets:new(metrics, [set, named_table, public, {read_concurrency, true}]),
 
     ApiConfig = statser_config:get_api_config(),
     TcpConfig = statser_config:get_tcp_config(),
