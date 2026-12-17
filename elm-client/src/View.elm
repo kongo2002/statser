@@ -1,15 +1,15 @@
 module View exposing (document)
 
+import Browser
 import Dict
 import Html exposing (..)
 import Html.Attributes exposing (..)
 import Html.Events exposing (..)
-import List
 import Routing
 import Svg
 import Svg.Attributes
 import Time
-import Types exposing (..)
+import Types exposing (FieldKey(..), Model, Msg(..), NodeState(..), Route(..), StatType(..))
 
 
 
@@ -31,6 +31,7 @@ svgMargin =
     50
 
 
+document : Model -> Browser.Document Msg
 document model =
     let
         v =
@@ -137,9 +138,6 @@ viewHealths model =
 viewLive : List (Html Msg)
 viewLive =
     let
-        width =
-            svgWidth - 2 * svgMargin
-
         height =
             svgHeight - 2 * svgMargin
 

@@ -1,10 +1,10 @@
-module Types exposing (..)
+module Types exposing (Aggregation, Command(..), FieldKey(..), Flags, Health, Model, Msg(..), Node, NodeState(..), RateLimit, Route(..), Stat, StatHistory, StatType(..), Storage, fieldKey, mkAggregations, mkNodes, mkRateLimits, mkStats, mkStorages, mkSuccess)
 
 import Browser
 import Browser.Navigation
 import Dict
 import Http
-import Json.Decode exposing (..)
+import Json.Decode exposing (Decoder, bool, field, float, int, list, map, map2, map3, map4, string)
 import Time exposing (Posix)
 import Url exposing (Url)
 
@@ -14,11 +14,9 @@ import Url exposing (Url)
 
 
 type Msg
-    = NoOp
-      -- internals
-    | NavigationChange Url
+    = NavigationChange Url
     | NavigationRequest Browser.UrlRequest
-    | Tick Posix
+    | Tick
       -- response types
     | StatsUpdate (Result Http.Error ( Dict.Dict String Stat, List Health, Int ))
     | NodesUpdate (Result Http.Error (List Node))

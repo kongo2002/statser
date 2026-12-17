@@ -1,4 +1,4 @@
-module Main exposing (..)
+module Main exposing (main)
 
 import Api
 import Browser
@@ -8,7 +8,7 @@ import Fields
 import Ports
 import Routing
 import Time
-import Types exposing (..)
+import Types exposing (Command(..), FieldKey(..), Flags, Model, Msg(..), Route, Stat, StatHistory)
 import Url
 import View
 
@@ -33,7 +33,7 @@ emptyModel key route =
 
 
 init : Flags -> Url.Url -> Browser.Navigation.Key -> ( Model, Cmd Msg )
-init flags location key =
+init _ location key =
     let
         route =
             Routing.parse location
@@ -44,10 +44,7 @@ init flags location key =
 update : Msg -> Model -> ( Model, Cmd Msg )
 update msg model =
     case msg of
-        NoOp ->
-            ( model, Cmd.none )
-
-        Tick time ->
+        Tick ->
             ( model, Cmd.batch [ Api.fetchMetrics ] )
 
         NavigationChange location ->
@@ -131,13 +128,13 @@ update msg model =
         BoolResult AddNodeCommand (Ok True) ->
             ( model, Cmd.batch [ Ports.notification ( "successfully connected", "primary" ), Api.fetchNodes ] )
 
-        BoolResult AddNodeCommand res ->
+        BoolResult AddNodeCommand _ ->
             ( model, Cmd.batch [ Ports.notification ( "failed to connect to node", "danger" ) ] )
 
         BoolResult RemoveNodeCommand (Ok True) ->
             ( model, Cmd.batch [ Ports.notification ( "successfully disconnected", "primary" ), Api.fetchNodes ] )
 
-        BoolResult RemoveNodeCommand res ->
+        BoolResult RemoveNodeCommand _ ->
             ( model, Cmd.batch [ Ports.notification ( "failed to disconnect from node", "danger" ) ] )
 
         BoolResult AddAggregationCommand (Ok True) ->
@@ -148,7 +145,7 @@ update msg model =
                 ]
             )
 
-        BoolResult AddAggregationCommand res ->
+        BoolResult AddAggregationCommand _ ->
             ( model, Cmd.batch [ Ports.notification ( "failed to add new aggregation rule", "danger" ) ] )
 
         BoolResult AddStorageCommand (Ok True) ->
@@ -159,7 +156,7 @@ update msg model =
                 ]
             )
 
-        BoolResult AddStorageCommand res ->
+        BoolResult AddStorageCommand _ ->
             ( model, Cmd.batch [ Ports.notification ( "failed to add new storage rule", "danger" ) ] )
 
         PickLiveMetric metric ->
@@ -263,10 +260,11 @@ toHistory history ts stats =
 
 
 subTicks : Model -> Sub Msg
-subTicks model =
-    Time.every 10000.0 Tick
+subTicks _ =
+    Time.every 10000.0 (always Tick)
 
 
+main : Program Flags Model Msg
 main =
     Browser.application
         { init = init

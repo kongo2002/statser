@@ -1,8 +1,8 @@
-module Routing exposing (control, dashboard, login, parse, routeToPath)
+module Routing exposing (parse, routeToPath)
 
 import Types
 import Url
-import Url.Parser exposing (..)
+import Url.Parser exposing ((</>), Parser, fragment, map, string)
 
 
 dashboard : String

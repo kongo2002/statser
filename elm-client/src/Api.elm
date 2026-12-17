@@ -10,7 +10,6 @@ module Api
     , fetchAggregations
     , fetchMetrics
     , fetchNodes
-    , fetchRateLimits
       -- aggregation API
     , fetchStorages
     , removeNode
@@ -21,7 +20,7 @@ module Api
 import Http
 import Json.Decode as Decode
 import Json.Encode as Encode
-import Types exposing (..)
+import Types exposing (Aggregation, Command(..), Msg(..), RateLimit, Route(..), Storage)
 
 
 addNode : String -> Cmd Msg
@@ -176,10 +175,7 @@ fetchRateLimits =
     Http.get { url = url, expect = Http.expectJson RateLimitsUpdate Types.mkRateLimits }
 
 
-
---delete : String -> Http.Body -> Decode.Decoder a -> Http.Request a
-
-
+delete : String -> Http.Body -> (Result Http.Error a -> Msg) -> Decode.Decoder a -> Cmd Msg
 delete url body msg decoder =
     Http.request
         { method = "DELETE"

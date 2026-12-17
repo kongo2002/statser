@@ -1,4 +1,4 @@
-module Utils exposing (..)
+module Utils exposing (splitByCommas, tryFloat, tryInt)
 
 import Regex
 
@@ -11,11 +11,6 @@ tryInt input =
 tryFloat : String -> Maybe Float
 tryFloat input =
     String.toFloat input
-
-
-tryFloatDefault : Float -> String -> Float
-tryFloatDefault default =
-    tryFloat >> Maybe.withDefault default
 
 
 splitByCommas : String -> List String

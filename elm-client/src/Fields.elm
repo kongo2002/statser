@@ -1,6 +1,5 @@
 module Fields exposing
     ( getAggregation
-    , getField
     , getFieldEmpty
     , getRateLimits
     , getStorage
@@ -8,7 +7,7 @@ module Fields exposing
     )
 
 import Dict
-import Types exposing (..)
+import Types exposing (Aggregation, FieldKey(..), Model, RateLimit, Storage, fieldKey)
 import Utils
 
 
