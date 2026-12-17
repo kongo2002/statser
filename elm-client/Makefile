@@ -1,5 +1,5 @@
-YARN    := $(shell command -v yarn 2> /dev/null)
 SRCS    := $(wildcard src/*)
+DEPS    := package.json pnpm-lock.yaml elm.json
 TARGETS := dist/app.js
 
 .PHONY:	all build clean rebuild
@@ -8,14 +8,9 @@ all: build
 
 build: $(TARGETS)
 
-$(TARGETS): $(SRCS)
-ifndef YARN
-	npm install
-	npm run build
-else
-	yarn
-	yarn build
-endif
+$(TARGETS): $(SRCS) $(DEPS)
+	pnpm install --frozen-lockfile
+	pnpm build
 
 clean:
 	@rm -f $(TARGETS)

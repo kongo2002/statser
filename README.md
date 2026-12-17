@@ -45,7 +45,7 @@ be solved in a distributed erlang-powered application.
 
 * erlang OTP >= 27
   * xmerl
-* node-js *(for client only)*
+* node-js and pnpm *(for client only)*
 
 
 ### Compile

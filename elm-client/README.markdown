@@ -7,38 +7,28 @@ is written in [Elm][elm].
 
 ## Building
 
-The project is a usual npm package built via [webpack][webpack] and can be
-produced with [yarn][yarn] (my personal favorite) or vanilla [npm][npm].
+The project is a usual npm package built via [webpack][webpack] and managed
+with [pnpm][pnpm].
 
 
 ### make
 
 Just invoke `make` in the current (`elm-client`) directory to install all
-required JavaScript dependencies and build the project. The `Makefile` uses
-either `yarn` or `npm` depending on their existence in `$PATH`:
+required JavaScript dependencies and build the project:
 
 ```
 $ make
 ```
 
 
-### using yarn
+### using pnpm
 
 ```
-$ yarn
-$ yarn build
-```
-
-
-### using npm
-
-```
-$ npm install
-$ npm run build
+$ pnpm install
+$ pnpm build
 ```
 
 
 [elm]: http://elm-lang.org/
 [webpack]: https://webpack.js.org
-[yarn]: https://yarnpkg.com/
-[npm]: https://www.npmjs.com/
+[pnpm]: https://pnpm.io/

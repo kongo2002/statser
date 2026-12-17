@@ -1,4 +1,6 @@
 {
+  "private": true,
+  "packageManager": "pnpm@12.29.0",
   "dependencies": {
     "elm-webpack-loader": "^5.0.0",
     "file-loader": "^1.1.11",
