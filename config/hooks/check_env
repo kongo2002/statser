@@ -1,0 +1,6 @@
+#!/bin/sh
+
+if [ -z "${STATSER_COOKIE:-}" ]; then
+    echo "error: environment variable STATSER_COOKIE must be set" >&2
+    exit 1
+fi

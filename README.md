@@ -65,6 +65,19 @@ invoke all common commands directly:
     $ rebar3 compile
 
 
+### Release
+
+Build a self-contained release and run it in the foreground:
+
+    $ rebar3 release
+    $ STATSER_COOKIE=secret _build/default/rel/statser/bin/statser foreground
+
+* `STATSER_COOKIE` (required): distribution cookie, must be identical on all nodes
+* `STATSER_NODE_NAME` (default `statser@127.0.0.1`): node name
+
+The same script also provides `daemon`, `stop`, `ping` and `remote_console`.
+
+
 ### Docker
 
 You can also use the pre-built [docker
