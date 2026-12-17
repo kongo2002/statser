@@ -119,40 +119,17 @@ update msg model =
         RateLimitsUpdate _ ->
             ( model, Cmd.none )
 
-        -- TODO: this 'BoolResult' pattern is an abstraction candidate for sure
-        BoolResult AddNodeCommand (Ok True) ->
-            ( model, Cmd.batch [ Ports.notification ( "successfully connected", "primary" ), Api.fetchNodes ] )
+        BoolResult command result ->
+            let
+                outcome =
+                    commandOutcome command
+            in
+            case result of
+                Ok True ->
+                    ( model, Cmd.batch [ Ports.notification ( outcome.success, "primary" ), outcome.refresh ] )
 
-        BoolResult AddNodeCommand _ ->
-            ( model, Cmd.batch [ Ports.notification ( "failed to connect to node", "danger" ) ] )
-
-        BoolResult RemoveNodeCommand (Ok True) ->
-            ( model, Cmd.batch [ Ports.notification ( "successfully disconnected", "primary" ), Api.fetchNodes ] )
-
-        BoolResult RemoveNodeCommand _ ->
-            ( model, Cmd.batch [ Ports.notification ( "failed to disconnect from node", "danger" ) ] )
-
-        BoolResult AddAggregationCommand (Ok True) ->
-            ( model
-            , Cmd.batch
-                [ Ports.notification ( "successfully added new aggregation rule", "primary" )
-                , Api.fetchAggregations
-                ]
-            )
-
-        BoolResult AddAggregationCommand _ ->
-            ( model, Cmd.batch [ Ports.notification ( "failed to add new aggregation rule", "danger" ) ] )
-
-        BoolResult AddStorageCommand (Ok True) ->
-            ( model
-            , Cmd.batch
-                [ Ports.notification ( "successfully added new storage rule", "primary" )
-                , Api.fetchStorages
-                ]
-            )
-
-        BoolResult AddStorageCommand _ ->
-            ( model, Cmd.batch [ Ports.notification ( "failed to add new storage rule", "danger" ) ] )
+                _ ->
+                    ( model, Ports.notification ( outcome.failure, "danger" ) )
 
         PickLiveMetric metric ->
             ( { model | liveMetric = metric }, Cmd.none )
@@ -194,6 +171,31 @@ update msg model =
                     Fields.setField key model value
             in
             ( newModel, Cmd.none )
+
+
+commandOutcome : Command -> { success : String, failure : String, refresh : Cmd Msg }
+commandOutcome command =
+    case command of
+        AddNodeCommand ->
+            { success = "successfully connected", failure = "failed to connect to node", refresh = Api.fetchNodes }
+
+        RemoveNodeCommand ->
+            { success = "successfully disconnected"
+            , failure = "failed to disconnect from node"
+            , refresh = Api.fetchNodes
+            }
+
+        AddAggregationCommand ->
+            { success = "successfully added new aggregation rule"
+            , failure = "failed to add new aggregation rule"
+            , refresh = Api.fetchAggregations
+            }
+
+        AddStorageCommand ->
+            { success = "successfully added new storage rule"
+            , failure = "failed to add new storage rule"
+            , refresh = Api.fetchStorages
+            }
 
 
 toHistory : StatHistory -> Int -> Dict.Dict String Stat -> StatHistory
