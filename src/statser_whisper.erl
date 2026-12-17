@@ -55,16 +55,7 @@ aggregation_value(average_zero) -> 6.
 
 -spec read_metadata(binary()) -> {ok, whisper_metadata()} | error | {error, _}.
 read_metadata(File) ->
-    case file:open(File, [read, binary, raw]) of
-        {ok, IO} ->
-            try
-                read_metadata_inner(IO)
-            after
-                file:close(IO)
-            end;
-        Error ->
-            Error
-    end.
+    with_file(File, [read], fun read_metadata_inner/1).
 
 -spec read_metadata_inner(file:io_device()) -> {ok, whisper_metadata()} | error.
 read_metadata_inner(IO) ->
@@ -119,16 +110,7 @@ fetch(File, From, Until) ->
 
 -spec fetch(binary(), integer(), integer(), integer()) -> series() | error | {error, _}.
 fetch(File, From, Until, Now) ->
-    case file:open(File, [read, binary, raw]) of
-        {ok, IO} ->
-            try
-                fetch_inner(IO, From, Until, Now)
-            after
-                file:close(IO)
-            end;
-        Error ->
-            Error
-    end.
+    with_file(File, [read], fun(IO) -> fetch_inner(IO, From, Until, Now) end).
 
 -spec fetch_inner(file:io_device(), integer(), integer(), integer()) -> series() | error | {error, _}.
 fetch_inner(IO, From, Until, Now) ->
@@ -229,16 +211,7 @@ create(File, #whisper_metadata{archives = As, aggregation = Agg, xff = XFF}) ->
 
 -spec create(binary(), [second_points()], aggregation(), float()) -> {ok, whisper_metadata()}.
 create(File, Archives, Aggregation, XFF) ->
-    case file:open(File, [write, binary, raw]) of
-        {ok, IO} ->
-            try
-                create_inner(IO, Archives, Aggregation, XFF)
-            after
-                file:close(IO)
-            end;
-        Error ->
-            Error
-    end.
+    with_file(File, [write], fun(IO) -> create_inner(IO, Archives, Aggregation, XFF) end).
 
 -spec prepare_metadata([second_points()], aggregation(), float()) -> {ok, whisper_metadata()} | error.
 prepare_metadata(Archives, Aggregation, XFF) ->
@@ -454,16 +427,7 @@ update_points(File, Points) ->
     OrderedPoints = sort_by_newest(Points),
 
     % open file handle
-    case file:open(File, [write, read, binary, raw]) of
-        {ok, IO} ->
-            try
-                do_update_points(IO, OrderedPoints, Now)
-            after
-                file:close(IO)
-            end;
-        Error ->
-            Error
-    end.
+    with_file(File, [write, read], fun(IO) -> do_update_points(IO, OrderedPoints, Now) end).
 
 do_update_points(IO, Points, Now) ->
     case read_metadata_inner(IO) of
@@ -623,16 +587,7 @@ distribute_points(Now, [{TS, _} = P | Ps] = Pss, [Archive | As] = Ass, APs, Acc)
 
 -spec update_point(binary(), number(), integer()) -> ok | error.
 update_point(File, Value, TimeStamp) ->
-    case file:open(File, [write, read, binary, raw]) of
-        {ok, IO} ->
-            try
-                do_update(IO, Value, TimeStamp)
-            after
-                file:close(IO)
-            end;
-        Error ->
-            Error
-    end.
+    with_file(File, [write, read], fun(IO) -> do_update(IO, Value, TimeStamp) end).
 
 -spec do_update(file:io_device(), number(), integer()) -> ok | error.
 do_update(IO, Value, TimeStamp) ->
@@ -791,6 +746,18 @@ write_point(IO, Header, Value, TimeStamp) ->
 %%
 %% TESTS
 %%
+
+with_file(File, Modes, Fun) ->
+    case file:open(File, [binary, raw | Modes]) of
+        {ok, IO} ->
+            try
+                Fun(IO)
+            after
+                file:close(IO)
+            end;
+        Error ->
+            Error
+    end.
 
 -ifdef(TEST).
 
