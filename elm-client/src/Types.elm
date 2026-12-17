@@ -1,4 +1,4 @@
-module Types exposing (Aggregation, Command(..), FieldKey(..), Flags, Health, Model, Msg(..), Node, NodeState(..), RateLimit, Route(..), Stat, StatHistory, StatType(..), Storage, fieldKey, mkAggregations, mkNodes, mkRateLimits, mkStats, mkStorages, mkSuccess)
+module Types exposing (Aggregation, AggregationForm, Command(..), FieldKey(..), Flags, Forms, Health, Model, Msg(..), Node, NodeState(..), RateLimit, Route(..), Stat, StatHistory, StatType(..), Storage, StorageForm, mkAggregations, mkNodes, mkRateLimits, mkStats, mkStorages, mkSuccess)
 
 import Browser
 import Browser.Navigation
@@ -80,7 +80,30 @@ type alias Model =
     , aggregations : List Aggregation
     , storages : List Storage
     , rateLimits : List RateLimit
-    , fields : Dict.Dict Int String
+    , forms : Forms
+    }
+
+
+type alias Forms =
+    { nodeName : String
+    , aggregation : AggregationForm
+    , storage : StorageForm
+    , rateLimits : Dict.Dict String String
+    }
+
+
+type alias AggregationForm =
+    { name : String
+    , pattern : String
+    , aggregation : String
+    , factor : String
+    }
+
+
+type alias StorageForm =
+    { name : String
+    , pattern : String
+    , retentions : String
     }
 
 
@@ -142,45 +165,6 @@ type alias Node =
 type NodeState
     = Connected
     | Disconnected
-
-
-
--- FIELDS
-
-
-fieldKey : FieldKey -> Int
-fieldKey key =
-    -- I would love to use the FieldKey as Dict key but it's not comparable...
-    case key of
-        NodeNameKey ->
-            1
-
-        AggregationNameKey ->
-            2
-
-        AggregationPatternKey ->
-            3
-
-        AggregationAggregationKey ->
-            4
-
-        AggregationFactorKey ->
-            5
-
-        StorageNameKey ->
-            6
-
-        StoragePatternKey ->
-            7
-
-        StorageRetentionsKey ->
-            8
-
-        RateLimitsKey "create" ->
-            9
-
-        RateLimitsKey _ ->
-            10
 
 
 

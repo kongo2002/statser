@@ -9,7 +9,7 @@ import Http
 import Ports
 import Routing
 import Time
-import Types exposing (Command(..), FieldKey(..), Flags, Model, Msg(..), Route, Stat, StatHistory)
+import Types exposing (Command(..), Flags, Model, Msg(..), Route, Stat, StatHistory)
 import Url
 import View
 
@@ -30,7 +30,7 @@ emptyModel key route =
         history =
             StatHistory 0 Dict.empty
     in
-    Model route key history Dict.empty [] defaultLiveMetric [] [] [] [] Dict.empty
+    Model route key history Dict.empty [] defaultLiveMetric [] [] [] [] Fields.empty
 
 
 init : Flags -> Url.Url -> Browser.Navigation.Key -> ( Model, Cmd Msg )
@@ -108,42 +108,22 @@ update msg model =
             ( { model | liveMetric = metric }, Cmd.none )
 
         AddNode ->
-            let
-                nodeName =
-                    Fields.getFieldEmpty NodeNameKey model
-            in
-            ( model, Cmd.batch [ Api.addNode nodeName ] )
+            ( model, Api.addNode model.forms.nodeName )
 
         RemoveNode node ->
-            ( model, Cmd.batch [ Api.removeNode node ] )
+            ( model, Api.removeNode node )
 
         AddAggregation ->
-            let
-                agg =
-                    Fields.getAggregation model
-            in
-            ( model, Cmd.batch [ Api.addAggregation agg ] )
+            ( model, Api.addAggregation (Fields.getAggregation model.forms) )
 
         AddStorage ->
-            let
-                storage =
-                    Fields.getStorage model
-            in
-            ( model, Cmd.batch [ Api.addStorage storage ] )
+            ( model, Api.addStorage (Fields.getStorage model.forms) )
 
         UpdateRateLimits ->
-            let
-                rateLimits =
-                    Fields.getRateLimits model
-            in
-            ( model, Cmd.batch [ Api.updateRateLimits rateLimits ] )
+            ( model, Api.updateRateLimits (Fields.getRateLimits model.rateLimits model.forms) )
 
         SetField key value ->
-            let
-                newModel =
-                    Fields.setField key model value
-            in
-            ( newModel, Cmd.none )
+            ( { model | forms = Fields.setField key value model.forms }, Cmd.none )
 
 
 loaded : String -> (a -> Model) -> Model -> Result Http.Error a -> ( Model, Cmd Msg )

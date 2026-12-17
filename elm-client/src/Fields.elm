@@ -1,93 +1,88 @@
 module Fields exposing
-    ( getAggregation
-    , getFieldEmpty
+    ( empty
+    , getAggregation
     , getRateLimits
     , getStorage
     , setField
     )
 
 import Dict
-import Types exposing (Aggregation, FieldKey(..), Model, RateLimit, Storage, fieldKey)
+import Types exposing (Aggregation, AggregationForm, FieldKey(..), Forms, RateLimit, Storage, StorageForm)
 import Utils
 
 
-getAggregation : Model -> Aggregation
-getAggregation model =
-    -- TODO: this feels pretty 'boiler-platey'...
+empty : Forms
+empty =
+    { nodeName = ""
+    , aggregation = { name = "", pattern = "", aggregation = "", factor = "" }
+    , storage = { name = "", pattern = "", retentions = "" }
+    , rateLimits = Dict.empty
+    }
+
+
+getAggregation : Forms -> Aggregation
+getAggregation { aggregation } =
+    { name = aggregation.name
+    , aggregation = aggregation.aggregation
+    , pattern = aggregation.pattern
+    , factor = Utils.tryFloat aggregation.factor |> Maybe.withDefault 0.5
+    }
+
+
+getStorage : Forms -> Storage
+getStorage { storage } =
+    { name = storage.name
+    , pattern = storage.pattern
+    , retentions = Utils.splitByCommas storage.retentions
+    }
+
+
+getRateLimits : List RateLimit -> Forms -> List RateLimit
+getRateLimits current forms =
     let
-        name =
-            getFieldEmpty AggregationNameKey model
-
-        pattern =
-            getFieldEmpty AggregationPatternKey model
-
-        agg =
-            getFieldEmpty AggregationAggregationKey model
-
-        factor =
-            getField AggregationFactorKey model
-                |> Maybe.andThen Utils.tryFloat
-                |> Maybe.withDefault 0.5
-    in
-    { name = name, aggregation = agg, pattern = pattern, factor = factor }
-
-
-getStorage : Model -> Storage
-getStorage model =
-    -- TODO: this feels pretty 'boiler-platey'...
-    let
-        name =
-            getFieldEmpty StorageNameKey model
-
-        pattern =
-            getFieldEmpty StoragePatternKey model
-
-        rets =
-            getFieldEmpty StorageRetentionsKey model
-
-        retentions =
-            Utils.splitByCommas rets
-    in
-    Storage name pattern retentions
-
-
-getRateLimits : Model -> List RateLimit
-getRateLimits model =
-    let
-        getLimit limit =
-            getField (RateLimitsKey limit.typ) model
+        getLimit { typ } =
+            Dict.get typ forms.rateLimits
                 |> Maybe.andThen Utils.tryInt
-                |> Maybe.map (\l -> RateLimit limit.typ l)
-
-        limits =
-            model.rateLimits
-                |> List.filterMap getLimit
+                |> Maybe.map (RateLimit typ)
     in
-    limits
+    List.filterMap getLimit current
 
 
-setField : FieldKey -> Model -> String -> Model
-setField key model value =
+setField : FieldKey -> String -> Forms -> Forms
+setField key value forms =
     let
-        comp =
-            fieldKey key
+        setAggregation : (AggregationForm -> AggregationForm) -> Forms
+        setAggregation f =
+            { forms | aggregation = f forms.aggregation }
 
-        fields =
-            Dict.insert comp value model.fields
+        setStorage : (StorageForm -> StorageForm) -> Forms
+        setStorage f =
+            { forms | storage = f forms.storage }
     in
-    { model | fields = fields }
+    case key of
+        NodeNameKey ->
+            { forms | nodeName = value }
 
+        AggregationNameKey ->
+            setAggregation (\form -> { form | name = value })
 
-getField : FieldKey -> Model -> Maybe String
-getField key model =
-    let
-        comp =
-            fieldKey key
-    in
-    Dict.get comp model.fields
+        AggregationPatternKey ->
+            setAggregation (\form -> { form | pattern = value })
 
+        AggregationAggregationKey ->
+            setAggregation (\form -> { form | aggregation = value })
 
-getFieldEmpty : FieldKey -> Model -> String
-getFieldEmpty key model =
-    getField key model
-        |> Maybe.withDefault ""
+        AggregationFactorKey ->
+            setAggregation (\form -> { form | factor = value })
+
+        StorageNameKey ->
+            setStorage (\form -> { form | name = value })
+
+        StoragePatternKey ->
+            setStorage (\form -> { form | pattern = value })
+
+        StorageRetentionsKey ->
+            setStorage (\form -> { form | retentions = value })
+
+        RateLimitsKey typ ->
+            { forms | rateLimits = Dict.insert typ value forms.rateLimits }
