@@ -1,4 +1,2 @@
 -name ${STATSER_NODE_NAME:-statser@127.0.0.1}
 -setcookie ${STATSER_COOKIE}
-
-+A 16
