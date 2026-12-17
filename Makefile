@@ -1,5 +1,5 @@
 SRCS     := $(wildcard src/*)
-INCLUDES := $(wildcard includes/*)
+INCLUDES := $(wildcard include/*)
 
 .PHONY:	all server client clean release start test rebuild
 
