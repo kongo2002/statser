@@ -39,22 +39,23 @@ fetch_data([Path], From, Until, Now) ->
     % to spawn multiple parallel fetch processes
     fetch_inner(Path, From, Until, Now);
 fetch_data(Paths, From, Until, Now) ->
-    Parent = self(),
-    % spawn fetchers who are reporting back to `Parent`
+    % replies go to an alias that is dropped afterwards, so replies of timed out
+    % fetchers cannot leak into later receives of this (possibly long-lived) process
+    Alias = alias(),
     Fetchers = [
-        spawn_link(fun() -> Parent ! {self(), fetch_inner(Path, From, Until, Now)} end)
+        spawn_link(fun() -> Alias ! {Alias, self(), fetch_inner(Path, From, Until, Now)} end)
      || Path <- Paths
     ],
-    % collect fetchers' results
-    lists:flatmap(
-        fun(_Fetcher) ->
-            receive
-                {_Pid, SeriesData} -> SeriesData
-            after ?FETCHER_TIMEOUT -> []
-            end
-        end,
-        Fetchers
-    ).
+    Deadline = erlang:monotonic_time(millisecond) + ?FETCHER_TIMEOUT,
+    Results = [
+        receive
+            {Alias, Fetcher, SeriesData} -> SeriesData
+        after max(0, Deadline - erlang:monotonic_time(millisecond)) -> []
+        end
+     || Fetcher <- Fetchers
+    ],
+    unalias(Alias),
+    lists:append(Results).
 
 % if the arguments contain a valid pid we can directly call
 % that metric_handler instead of requesting the ETS table
@@ -1046,6 +1047,16 @@ generate_series(From, To, Step, Generator) ->
 %%
 
 -ifdef(TEST).
+
+fetch_data_ignores_foreign_messages_test() ->
+    metrics = ets:new(metrics, [set, named_table, public]),
+    try
+        self() ! {spawn(fun() -> ok end), [stale]},
+        Paths = [{<<"does.not.exist">>, undefined}, {<<"does.not.exist.either">>, undefined}],
+        ?assertEqual([], fetch_data(Paths, 0, 10, 10))
+    after
+        ets:delete(metrics)
+    end.
 
 with_function_name_test_() ->
     [
