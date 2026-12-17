@@ -255,17 +255,7 @@ drain_callback_info(Pid) ->
 drain_callback_cast(Pid) ->
     fun() ->
         Self = self(),
-        ExpectCmd = fun() ->
-            gen_server:cast(Pid, {drain, foo, self()}),
-            receive
-                Resp when Resp == foo ->
-                    Self ! ok
-            after 1600 ->
-                none
-            end
-        end,
-
-        [spawn_link(ExpectCmd) || _P <- lists:seq(1, 3)],
+        [spawn_link(fun() -> expect_drain(Pid, Self) end) || _P <- lists:seq(1, 3)],
         Results = [
             receive
                 ok -> ok
@@ -275,5 +265,12 @@ drain_callback_cast(Pid) ->
         ],
 
         ?assertEqual([ok, ok, ok], Results)
+    end.
+
+expect_drain(Pid, Parent) ->
+    gen_server:cast(Pid, {drain, foo, self()}),
+    receive
+        foo -> Parent ! ok
+    after 1600 -> none
     end.
 -endif.

@@ -889,12 +889,7 @@ update_points_test_() ->
     Check = fun(Archives, Points, From, To) ->
         WithF = fun(File) ->
             {ok, _} = create(File, Archives, average, 0.5),
-            lists:foreach(
-                fun({T, P}) ->
-                    ok = update_point(File, P, T)
-                end,
-                Points
-            ),
+            [ok = update_point(File, P, T) || {T, P} <- Points],
             Series1 = fetch(File, From, To),
             ok = update_points(File, Points),
             Series2 = fetch(File, From, To),
