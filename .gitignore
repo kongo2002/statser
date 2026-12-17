@@ -21,3 +21,5 @@ log
 logs
 node_modules
 rebar3.crashdump
+/src/carbon.erl
+/include/carbon.hrl
