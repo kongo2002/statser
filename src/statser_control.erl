@@ -175,8 +175,6 @@ parse_rate_limit(Limit) when is_map(Limit) ->
             {update, L};
         [_Unknown, _Limit] ->
             {error, <<"unknown rate limit type">>};
-        [] ->
-            error;
         Error ->
             Error
     end;
@@ -269,8 +267,6 @@ storage_from_json(Json) when is_map(Json) ->
                 _Error ->
                     {error, <<"invalid pattern expression">>}
             end;
-        [] ->
-            error;
         Error ->
             Error
     end;
@@ -299,8 +295,6 @@ aggregation_from_json(Json) when is_map(Json) ->
                 _Error ->
                     {error, <<"invalid pattern expression">>}
             end;
-        [] ->
-            error;
         Error ->
             Error
     end;
