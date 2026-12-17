@@ -1,6 +1,6 @@
 {application, statser, [
     {description, "A distributed metrics application"},
-    {vsn, "0.1.0"},
+    {vsn, "1.0.0"},
     {registered, []},
     {mod, {statser_app, []}},
     {applications, [
@@ -12,6 +12,6 @@
     {env, []},
     {modules, []},
     {maintainers, []},
-    {licenses, []},
-    {links, []}
+    {licenses, ["Apache-2.0"]},
+    {links, [{"GitHub", "https://github.com/kongo2002/statser"}]}
 ]}.
