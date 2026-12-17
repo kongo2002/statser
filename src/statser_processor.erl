@@ -117,6 +117,7 @@ fetch_inner({Path, _Handler}, From, Until, Now) ->
     statser_dispatcher:fetch(Path, From, Until, Now).
 
 % absolute
+-spec evaluate_call(binary(), [term()], integer(), integer(), integer()) -> [series()].
 evaluate_call(<<"absolute">>, [Series], _From, _Until, _Now) ->
     lists:map(
         fun(S) ->

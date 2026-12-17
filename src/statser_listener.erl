@@ -37,6 +37,7 @@
 %%% API
 %%%===================================================================
 
+-spec start_link(gen_tcp:socket()) -> gen_server:start_ret().
 start_link(Socket) ->
     gen_server:start_link(?MODULE, Socket, []).
 

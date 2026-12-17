@@ -79,6 +79,7 @@
 %%% API
 %%%===================================================================
 
+-spec start_link() -> gen_server:start_ret().
 start_link() ->
     gen_server:start_link({local, ?MODULE}, ?MODULE, [], []).
 
@@ -220,6 +221,7 @@ code_change(_OldVsn, State, _Extra) ->
 % as responsive as possible
 % the processing loop asynchronously maintains the main metrics data
 % structure and reports back to the parent server with the results
+-spec processor_loop(pid()) -> no_return().
 processor_loop(Parent) ->
     ?LOG_INFO("spawning asynchronous finder processor at ~p", [self()]),
     processor_loop(Parent, ?EMPTY_METRIC_DIR, 0).

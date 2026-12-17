@@ -114,6 +114,7 @@ load_config(ConfigFile) ->
     update(data_dir, DataDir),
     update(rate_limits, RateLimits).
 
+-spec get_metadata(binary()) -> {storage_definition(), aggregation_definition()}.
 get_metadata(Path) ->
     Storages = get_storages(),
     StorDefinition = first_storage(Path, Storages),
@@ -154,27 +155,35 @@ get_storages() ->
 get_aggregations() ->
     application:get_env(statser, aggregations, []).
 
+-spec get_metric_filters() -> metric_filters().
 get_metric_filters() ->
     application:get_env(statser, metric_filters, ?FALLBACK_METRIC_FILTERS).
 
+-spec get_udp_config() -> udp_config().
 get_udp_config() ->
     application:get_env(statser, udp_config, ?FALLBACK_UDP_CONFIG).
 
+-spec get_protobuf_config() -> protobuf_config().
 get_protobuf_config() ->
     application:get_env(statser, protobuf_config, ?FALLBACK_PROTOBUF_CONFIG).
 
+-spec get_api_config() -> api_config().
 get_api_config() ->
     application:get_env(statser, api_config, ?FALLBACK_API_CONFIG).
 
+-spec get_tcp_config() -> tcp_config().
 get_tcp_config() ->
     application:get_env(statser, tcp_config, ?FALLBACK_TCP_CONFIG).
 
+-spec get_data_dir() -> binary().
 get_data_dir() ->
     application:get_env(statser, data_dir, ?FALLBACK_METRICS_DATA_DIR).
 
+-spec get_rate_limits() -> rate_limit_config().
 get_rate_limits() ->
     application:get_env(statser, rate_limits, ?FALLBACK_RATE_LIMITS).
 
+-spec metric_passes_filters(binary(), metric_filters() | none) -> boolean().
 metric_passes_filters(Metric, #metric_filters{whitelist = WhiteList, blacklist = BlackList}) ->
     passes_blacklist(Metric, BlackList) andalso passes_whitelist(Metric, WhiteList);
 metric_passes_filters(_Metric, _InvalidOrNoFilters) ->
@@ -321,6 +330,7 @@ load_udp_config([_ | Xs], Config) ->
 load_udp_config(_Invalid, Config) ->
     Config.
 
+-spec udp_is_enabled(udp_config()) -> boolean().
 udp_is_enabled(#udp_config{port = Port}) when is_number(Port) ->
     Port > 0;
 udp_is_enabled(_) ->
@@ -356,6 +366,7 @@ load_tcp_config([_ | Xs], Config) ->
 load_tcp_config(_Invalid, Config) ->
     Config.
 
+-spec protobuf_is_enabled(protobuf_config()) -> boolean().
 protobuf_is_enabled(#protobuf_config{port = Port}) when is_number(Port) ->
     Port > 0;
 protobuf_is_enabled(_Other) ->
@@ -413,6 +424,7 @@ load_storage([{Name, Elements} = Storage | Ss], Acc) ->
 load_storage(_Invalid, Acc) ->
     Acc.
 
+-spec parse_retentions([string()]) -> [retention_definition()].
 parse_retentions(Rs) when is_list(Rs) -> parse_retentions(Rs, []);
 parse_retentions(_) -> [].
 

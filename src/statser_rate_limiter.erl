@@ -45,9 +45,11 @@
 %%% API
 %%%===================================================================
 
+-spec start_link(atom(), binary(), non_neg_integer()) -> gen_server:start_ret().
 start_link(Type, Name, Limit) ->
     gen_server:start_link({local, Type}, ?MODULE, [Type, Name, Limit], []).
 
+-spec change_limit(atom(), non_neg_integer()) -> ok.
 change_limit(Type, Limit) ->
     gen_server:cast(Type, {change_limit, Limit}).
 

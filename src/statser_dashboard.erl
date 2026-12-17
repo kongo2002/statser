@@ -26,6 +26,7 @@
 -define(DOCROOT, <<"assets">>).
 
 % root request
+-spec handle(elli:http_method(), [binary()], elli:req()) -> elli_handler:result().
 handle('GET', [], _Req) ->
     {301, [{<<"Location">>, <<"/.statser/index.html">>}], []};
 % request metrics snapshot - 'pull-style' API

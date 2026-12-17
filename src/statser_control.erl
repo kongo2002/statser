@@ -32,6 +32,7 @@
 % NODES API
 %---------------------------------------------------------------------
 
+-spec handle(elli:http_method(), [binary()], elli:req()) -> elli_handler:result().
 handle('GET', [<<"nodes">>], _Req) ->
     Nodes = statser_discoverer:get_nodes(),
     Nodes0 = lists:map(fun node_to_json/1, Nodes),

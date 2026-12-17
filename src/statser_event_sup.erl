@@ -42,9 +42,12 @@
 % named processes shall use:
 %   'statser_event_sup:start_link({local, name}, ...)'
 
+-spec start_link(gen_server:server_ref(), gen_event:handler(), gen_event:handler_args()) -> gen_server:start_ret().
 start_link(Manager, Handler, Args) ->
     gen_server:start_link(statser_event_sup, {Manager, Handler, Args}, []).
 
+-spec start_link(gen_server:server_name(), gen_server:server_ref(), gen_event:handler(), gen_event:handler_args()) ->
+    gen_server:start_ret().
 start_link(ServerName, Manager, Handler, Args) ->
     gen_server:start_link(ServerName, statser_event_sup, {Manager, Handler, Args}, []).
 

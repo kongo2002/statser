@@ -49,14 +49,18 @@
 %%% API
 %%%===================================================================
 
+-spec start_link() -> gen_server:start_ret().
 start_link() ->
     gen_server:start_link({local, ?MODULE}, ?MODULE, [], []).
 
+-spec increment(binary()) -> ok.
 increment(Key) -> increment(Key, 1).
 
+-spec increment(binary(), number()) -> ok.
 increment(Key, Amount) ->
     gen_server:cast(?MODULE, {increment, Key, Amount}).
 
+-spec record(binary(), number()) -> ok.
 record(Key, Value) ->
     gen_server:cast(?MODULE, {record, Key, Value}).
 

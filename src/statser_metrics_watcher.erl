@@ -40,6 +40,7 @@
 %%% API
 %%%===================================================================
 
+-spec start_link() -> gen_server:start_ret().
 start_link() ->
     gen_server:start_link({local, ?MODULE}, ?MODULE, [], []).
 

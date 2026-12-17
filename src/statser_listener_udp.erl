@@ -50,6 +50,7 @@
 %%% API
 %%%===================================================================
 
+-spec start_link(udp_config()) -> gen_server:start_ret().
 start_link(Config) ->
     gen_server:start_link(?MODULE, Config, []).
 
@@ -195,6 +196,7 @@ code_change(_OldVsn, State, _Extra) ->
 %%% Internal functions
 %%%===================================================================
 
+-spec listen(pid(), gen_udp:socket()) -> no_return().
 listen(Parent, Socket) ->
     {ok, {_Addr, _Port, Packet}} = gen_udp:recv(Socket, 0),
     Parent ! {msg, Packet},

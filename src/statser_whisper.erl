@@ -444,6 +444,7 @@ sort_by_newest(Points) ->
     ByTimeStamp = fun({TA, _}, {TB, _}) -> TA > TB end,
     lists:sort(ByTimeStamp, Points).
 
+-spec update_points(binary(), [metric_tuple()]) -> ok | error | {error, term()}.
 update_points(_File, []) ->
     ok;
 update_points(File, Points) ->

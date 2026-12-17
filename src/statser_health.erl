@@ -50,15 +50,19 @@
 %%% API
 %%%===================================================================
 
+-spec start_link() -> gen_server:start_ret().
 start_link() ->
     gen_server:start_link({local, ?MODULE}, ?MODULE, [], []).
 
+-spec subscribe(pid()) -> ok.
 subscribe(Ref) ->
     gen_server:cast(?MODULE, {subscribe, Ref}).
 
+-spec metrics() -> iodata().
 metrics() ->
     gen_server:call(?MODULE, metrics).
 
+-spec alive(atom() | binary()) -> ok.
 alive(Name) ->
     % schedule next health heartbeat
     erlang:send_after(?DEFAULT_HEALTH_TIMER_INTERVAL, self(), health),

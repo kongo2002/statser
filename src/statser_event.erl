@@ -33,13 +33,16 @@
     code_change/3
 ]).
 
+-spec start_link() -> {ok, pid()} | {error, term()}.
 start_link() ->
     gen_event:start_link({local, ?MODULE}).
 
+-spec start_link(fun((term()) -> term())) -> gen_server:start_ret().
 start_link(Fun) ->
     Handler = {statser_event, make_ref()},
     statser_event_sup:start_link(statser_event, Handler, Fun).
 
+-spec notify(term()) -> ok.
 notify(Event) ->
     gen_event:notify(?MODULE, Event).
 

@@ -43,9 +43,11 @@
 %%% API
 %%%===================================================================
 
+-spec start_link(listener_config()) -> gen_server:start_ret().
 start_link(#listener_config{supervisor = Supervisor} = Config) ->
     gen_server:start_link({local, Supervisor}, ?MODULE, Config, []).
 
+-spec start_listener(gen_server:server_ref()) -> ok.
 start_listener(Supervisor) ->
     gen_server:cast(Supervisor, start).
 
