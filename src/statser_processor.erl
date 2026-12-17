@@ -837,8 +837,8 @@ normalize_stats([Hd | Tl]) ->
     End = End0 + ((End0 - S) rem Step),
     {S, End, Step}.
 
-zip_lists([], _WithFunc) -> [];
-zip_lists(Lists, WithFunc) -> zip_lists(Lists, WithFunc, []).
+% an empty list of lists would never run out of heads and loop forever
+zip_lists([_ | _] = Lists, WithFunc) -> zip_lists(Lists, WithFunc, []).
 
 zip_lists(Lists, WithFunc, Acc) ->
     case zip_heads(Lists, WithFunc) of
@@ -891,9 +891,7 @@ safe_minimum(Values) -> safe_minimum(Values, null).
 
 safe_minimum([], Min) -> Min;
 safe_minimum([{_TS, null} | Vs], Min) -> safe_minimum(Vs, Min);
-safe_minimum([{_TS, Value} | Vs], Min) -> safe_minimum(Vs, safe_minimum0(Min, Value));
-safe_minimum([null | Vs], Min) -> safe_minimum(Vs, Min);
-safe_minimum([Value | Vs], Min) -> safe_minimum(Vs, safe_minimum0(Min, Value)).
+safe_minimum([{_TS, Value} | Vs], Min) -> safe_minimum(Vs, safe_minimum0(Min, Value)).
 
 safe_minimum0(null, Value) -> Value;
 safe_minimum0(Value, null) -> Value;
@@ -963,18 +961,13 @@ moving_average([X | Xs], [Last | Ls], Sum, Len, Acc) ->
     Avg = safe_avg(NewSum, NewLen),
     moving_average(Xs, Ls, NewSum, NewLen, [get_value(X, Avg) | Acc]).
 
-get_value({TS, _}, Value) -> {TS, Value};
-get_value(_, Value) -> Value.
+get_value({TS, _}, Value) -> {TS, Value}.
 
-with_last_value(null) -> {0, 0};
 with_last_value({_TS, null}) -> {0, 0};
-with_last_value({_TS, Value}) -> {-Value, -1};
-with_last_value(Value) -> {-Value, -1}.
+with_last_value({_TS, Value}) -> {-Value, -1}.
 
-with_current_value(null) -> {0, 0};
 with_current_value({_TS, null}) -> {0, 0};
-with_current_value({_TS, Value}) -> {Value, 1};
-with_current_value(Value) -> {Value, 1}.
+with_current_value({_TS, Value}) -> {Value, 1}.
 
 non_negative_delta(null, _Prev) -> null;
 non_negative_delta(_Val, null) -> null;
@@ -1020,13 +1013,10 @@ keep_last_value([{_TS, Val} = T | Vs], _Last, Acc) ->
     keep_last_value(Vs, Val, [T | Acc]).
 
 filter_named(Func, Series, Name) ->
-    filter_named(Func, Series, Name, []).
-
-filter_named(Func, Series, Name, Args) ->
     lists:foldr(
         fun(S, Acc) ->
             case Func(S) of
-                true -> [with_function_name(S, Name, Args) | Acc];
+                true -> [with_function_name(S, Name) | Acc];
                 _Otherwise -> Acc
             end
         end,
@@ -1034,16 +1024,8 @@ filter_named(Func, Series, Name, Args) ->
         Series
     ).
 
-with_function_name(Series, Name) ->
-    with_function_name(Series, Name, []).
-
-with_function_name(#series{target = Target} = Series, Name, Args) ->
-    FormattedArgs = format_args(Args),
-    TargetStr = binary_to_list(Target),
-    % 40 = character code of '('
-    % 41 = character code of ')'
-    NewTarget = binary:list_to_bin(lists:flatten([Name, 40, TargetStr] ++ FormattedArgs ++ [41])),
-    Series#series{target = NewTarget}.
+with_function_name(#series{target = Target} = Series, Name) ->
+    Series#series{target = iolist_to_binary([Name, $(, Target, $)])}.
 
 generate_series(From, To, Step, Generator) ->
     Init = lists:seq(To, From, -Step),
@@ -1056,12 +1038,6 @@ generate_series(From, To, Step, Generator) ->
         Init
     ).
 
-format_args([]) ->
-    [];
-format_args(Args) ->
-    % 44 = character code of ','
-    [44 | lists:join(44, Args)].
-
 %%
 %% TESTS
 %%
@@ -1073,14 +1049,6 @@ with_function_name_test_() ->
         ?_assertEqual(
             pseudo_target(<<"func(foo.bar)">>),
             with_function_name(pseudo_target(<<"foo.bar">>), "func")
-        ),
-        ?_assertEqual(
-            pseudo_target(<<"func(foo.bar)">>),
-            with_function_name(pseudo_target(<<"foo.bar">>), "func", [])
-        ),
-        ?_assertEqual(
-            pseudo_target(<<"func(foo.bar,arg1,arg2)">>),
-            with_function_name(pseudo_target(<<"foo.bar">>), "func", ["arg1", "arg2"])
         )
     ].
 
@@ -1089,6 +1057,9 @@ pseudo_target(Target) ->
 
 pseudo_values(Series) ->
     pseudo_values(Series, 10).
+
+values(Series) ->
+    [V || {_TS, V} <- Series].
 
 pseudo_values(Series, Step) ->
     {Lst, _Idx} = lists:foldl(fun(V, {Acc, Idx}) -> {[{Idx, V} | Acc], Idx + Step} end, {[], 100}, Series),
@@ -1786,9 +1757,8 @@ square_sum_test_() ->
 
 minimum_test_() ->
     [
-        ?_assertEqual(0, safe_minimum([23, 0])),
-        ?_assertEqual(0, safe_minimum([23, 0, 1, null])),
-        ?_assertEqual(-1, safe_minimum([null, 0, -1, null])),
+        ?_assertEqual(0, safe_minimum(pseudo_values([23, 0]))),
+        ?_assertEqual(0, safe_minimum(pseudo_values([23, 0, 1, null]))),
         ?_assertEqual(-1, safe_minimum(pseudo_values([null, 0, -1, null]))),
         ?_assertEqual(5, safe_minimum(pseudo_values([null, 101, 5, null, 32]))),
         ?_assertEqual(null, safe_minimum([]))
@@ -1840,7 +1810,6 @@ normalize_test_() ->
 
 zip_lists_test_() ->
     [
-        ?_assertEqual([], zip_lists([], fun lists:sum/1)),
         ?_assertEqual([2, 4, 6], zip_lists([[1, 2, 3], [1, 2, 3]], fun lists:sum/1)),
         ?_assertEqual([2, 4, 6], zip_lists([[1, 2, 3, 4], [1, 2, 3]], fun lists:sum/1)),
         ?_assertEqual([2, 4, 6], zip_lists([[1, 2, 3], [1, 2, 3, 4]], fun lists:sum/1)),
@@ -1852,13 +1821,15 @@ moving_average_test_() ->
     [
         ?_assertEqual([], moving_average([], 3)),
         ?_assertEqual(
-            [6 / 3, 9 / 3, 10 / 3, 9 / 3, 6 / 3, 4 / 3, 3 / 3], moving_average([1, 2, 3, 4, 3, 2, 1, 1, 1], 3)
+            [6 / 3, 9 / 3, 10 / 3, 9 / 3, 6 / 3, 4 / 3, 3 / 3],
+            values(moving_average(pseudo_values([1, 2, 3, 4, 3, 2, 1, 1, 1]), 3))
         ),
-        ?_assertEqual([6 / 3], moving_average([1, 4, 1], 3)),
-        ?_assertEqual([6 / 3], moving_average([1, 4, 1], 4)),
-        ?_assertEqual([1 / 1, 4 / 1, 1 / 1], moving_average([1, 4, 1], 1)),
+        ?_assertEqual([6 / 3], values(moving_average(pseudo_values([1, 4, 1]), 3))),
+        ?_assertEqual([6 / 3], values(moving_average(pseudo_values([1, 4, 1]), 4))),
+        ?_assertEqual([1 / 1, 4 / 1, 1 / 1], values(moving_average(pseudo_values([1, 4, 1]), 1))),
         ?_assertEqual(
-            [5 / 2, 9 / 3, 10 / 3, 9 / 3, 6 / 3, 4 / 3, 2 / 2], moving_average([null, 2, 3, 4, 3, 2, 1, 1, null], 3)
+            [5 / 2, 9 / 3, 10 / 3, 9 / 3, 6 / 3, 4 / 3, 2 / 2],
+            values(moving_average(pseudo_values([null, 2, 3, 4, 3, 2, 1, 1, null]), 3))
         ),
         ?_assertEqual(
             [{120, 6 / 3}, {130, 9 / 3}, {140, 10 / 3}, {150, 9 / 3}, {160, 6 / 3}, {170, 4 / 3}, {180, 3 / 3}],
