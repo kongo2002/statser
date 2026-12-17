@@ -78,6 +78,19 @@ Build a self-contained release and run it in the foreground:
 The same script also provides `daemon`, `stop`, `ping` and `remote_console`.
 
 
+### Docker
+
+The image contains the release including the web dashboard:
+
+    $ docker build -t statser .
+    $ docker run -e STATSER_COOKIE=secret \
+        -p 2003:2003 -p 8080:8080 -p 8125:8125/udp \
+        -v statser-data:/opt/statser/metrics statser
+
+* Whisper files are stored in the volume `/opt/statser/metrics`
+* Mount your own config over `/opt/statser/statser.yaml` to override the default
+
+
 ### Quickstart
 
 After successful compilation you can quickly start a development *statser*

@@ -1,0 +1,7 @@
+.git
+_build
+assets
+elm-client/dist
+elm-client/elm-stuff
+elm-client/node_modules
+metrics
