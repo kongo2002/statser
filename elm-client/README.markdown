@@ -34,6 +34,14 @@ $ pnpm build
 `pnpm client` starts a dev server on port 3030 that proxies API requests to a
 statser instance on `localhost:8080`.
 
+Checks run by CI:
+
+```
+$ pnpm check-format
+$ pnpm lint
+$ pnpm test
+```
+
 
 [elm]: http://elm-lang.org/
 [vite]: https://vite.dev
