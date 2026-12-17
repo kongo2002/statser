@@ -31,7 +31,7 @@
 -define(TIMEOUT, 2000).
 -define(FETCHER_TIMEOUT, 2500).
 
--spec fetch_data([{binary(), statser_finder:handler()}], integer(), integer(), integer()) -> [#series{}].
+-spec fetch_data([{binary(), statser_finder:handler()}], integer(), integer(), integer()) -> [series()].
 fetch_data([], _From, _Until, _Now) ->
     [];
 fetch_data([Path], From, Until, Now) ->
@@ -703,7 +703,7 @@ select_n(Series, N, Name, Func, Order) ->
     ),
     [with_function_name(S, Name) || {_, S} <- lists:sublist(Ranked, N)].
 
--spec consolidate(#series{}, integer()) -> #series{}.
+-spec consolidate(series(), integer()) -> series().
 consolidate(Series, ValuesPP) when ValuesPP =< 1 -> Series;
 consolidate(Series, ValuesPP) ->
     Aggregate = Series#series.aggregation,
