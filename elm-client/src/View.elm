@@ -7,8 +7,8 @@ import Html exposing (..)
 import Html.Attributes exposing (..)
 import Html.Events exposing (..)
 import Routing
-import Time
 import Types exposing (FieldKey(..), Model, Msg(..), NodeState(..), Route(..), StatType(..))
+import Utils
 
 
 document : Model -> Browser.Document Msg
@@ -90,7 +90,7 @@ viewHealths model =
             [ dt [] [ text x.name ]
             , dd []
                 [ icon0 x
-                , small [] [ text " last seen at ", text (String.fromInt (Time.posixToMillis x.timestamp)) ]
+                , small [] [ text " last seen at ", text (Utils.formatTimestamp x.timestamp) ]
                 ]
             ]
 
