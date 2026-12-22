@@ -84,7 +84,7 @@ view legend points =
                 (A.x (fmt -(tickSize + 3)) :: A.dy "0.32em" :: [ A.textAnchor "end" ])
                 (formatValue yTicks v)
     in
-    Svg.svg [ A.width (fmt width), A.height (fmt height) ]
+    Svg.svg [ A.width (fmt width), A.height (fmt height), A.viewBox ("0 0 " ++ fmt width ++ " " ++ fmt height) ]
         [ Svg.g [ A.transform (translate margin margin) ]
             [ Svg.path
                 [ A.class "line"
