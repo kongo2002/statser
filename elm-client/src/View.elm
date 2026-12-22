@@ -371,13 +371,17 @@ viewNavigation model =
             li [ classList [ ( "uk-active", active ) ] ] [ a ref [ text name ] ]
     in
     node "nav"
-        [ class "uk-navbar-container", class "uk-navbar", attribute "uk-navbar" "" ]
-        [ div [ class "uk-navbar-left" ]
-            [ ul [ class "uk-navbar-nav" ]
-                [ link "statser" Dashboard
-                , link "dashboard" Dashboard
-                , link "control" Control
-                , link "settings" Settings
+        [ class "uk-navbar-container" ]
+        [ div [ class "uk-container" ]
+            [ div [ class "uk-navbar", attribute "uk-navbar" "" ]
+                [ div [ class "uk-navbar-left" ]
+                    [ ul [ class "uk-navbar-nav" ]
+                        [ link "statser" Dashboard
+                        , link "dashboard" Dashboard
+                        , link "control" Control
+                        , link "settings" Settings
+                        ]
+                    ]
                 ]
             ]
         ]
