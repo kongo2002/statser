@@ -11,13 +11,12 @@ The project is a usual npm package built via [vite][vite] and managed
 with [pnpm][pnpm].
 
 
-### make
+### mise
 
-Just invoke `make` in the current (`elm-client`) directory to install all
-required JavaScript dependencies and build the project:
+Install all required JavaScript dependencies and build the project:
 
 ```
-$ make
+$ mise run client
 ```
 
 

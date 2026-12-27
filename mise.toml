@@ -4,3 +4,36 @@ rebar = "3.28.1"
 node = "26"
 # pnpm switches to the exact version of "packageManager" in package.json
 pnpm = "12"
+
+[tasks.build]
+description = "Build server and client"
+depends = ["server", "client"]
+
+[tasks.server]
+description = "Compile the server"
+run = "rebar3 compile"
+
+[tasks.client]
+description = "Build the web dashboard"
+dir = "elm-client"
+sources = ["src/*", "index.html", "vite.config.js", "package.json", "pnpm-lock.yaml", "elm.json"]
+outputs = ["dist/index.html"]
+run = ["pnpm install --frozen-lockfile", "pnpm build"]
+
+[tasks.release]
+description = "Build a self-contained release"
+depends = ["build"]
+run = "rebar3 release"
+
+[tasks.start]
+description = "Start a development instance"
+depends = ["build"]
+run = "./start.sh"
+
+[tasks.test]
+description = "Run unit and integration tests"
+run = ["rebar3 eunit", "rebar3 ct"]
+
+[tasks.clean]
+description = "Remove build artifacts"
+run = "rm -rf _build elm-client/dist"

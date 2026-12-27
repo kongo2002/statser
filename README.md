@@ -54,14 +54,17 @@ All of these can be installed with [mise][mise]:
 
 ### Compile
 
-You can build the project's components by using the `Makefile`:
+You can build the project's components by using the [mise][mise] tasks, which
+always run with the tool versions pinned in `mise.toml`:
 
-    $ make
+    $ mise run build
 
 The server and client parts can also be built separately:
 
-    $ make server
-    $ make client
+    $ mise run server
+    $ mise run client
+
+Use `mise tasks` to list all available tasks.
 
 However since the project is powered by [rebar3][rebar3], you may also directly
 invoke all common commands directly:
@@ -73,7 +76,7 @@ invoke all common commands directly:
 
 Build a self-contained release and run it in the foreground:
 
-    $ rebar3 release
+    $ mise run release
     $ STATSER_COOKIE=secret _build/default/rel/statser/bin/statser foreground
 
 * `STATSER_COOKIE` (required): distribution cookie, must be identical on all nodes
@@ -97,12 +100,11 @@ The image contains the release including the web dashboard:
 
 ### Quickstart
 
-After successful compilation you can quickly start a development *statser*
-instance with the sample `start.sh` script. The script uses default options that
-spawn port `2003` (carbon plain text interface), port `8080` (metrics API) and
-`8125/udp` (StatsD interface):
+You can quickly build and start a development *statser* instance with the
+`start` task. It uses default options that spawn port `2003` (carbon plain text
+interface), port `8080` (metrics API) and `8125/udp` (StatsD interface):
 
-    $ ./start.sh
+    $ mise run start
 
 Now you can already ingest metrics, e.g. by using `netcat`:
 
@@ -131,7 +133,7 @@ health endpoints, internal metrics and serves a basic administration UI:
 ### Tests
 
     # runs `rebar3 eunit` and `rebar3 ct`
-    $ make test
+    $ mise run test
 
 
 ## Status
