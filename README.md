@@ -47,6 +47,10 @@ be solved in a distributed erlang-powered application.
 * erlang OTP >= 27
 * node-js and pnpm *(for client only)*
 
+All of these can be installed with [mise][mise]:
+
+    $ mise install
+
 
 ### Compile
 
@@ -344,6 +348,7 @@ protobuf:
 [apache]: http://www.apache.org/licenses/LICENSE-2.0
 [grafana]: https://grafana.com/
 [graphite]: https://graphiteapp.org/
+[mise]: https://mise.jdx.dev/
 [openmetrics]: https://github.com/prometheus/OpenMetrics/blob/main/specification/OpenMetrics.md
 [rebar3]: https://www.rebar3.org/
 [server-ci]: https://github.com/kongo2002/statser/actions/workflows/server.yaml

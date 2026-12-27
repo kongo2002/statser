@@ -7,6 +7,7 @@ on:
     paths:
       - 'elm-client/**'
       - '.github/workflows/client.yaml'
+      - 'mise.toml'
   workflow_dispatch:
 
 jobs:
@@ -24,7 +25,7 @@ jobs:
         package_json_file: elm-client/package.json
     - uses: actions/setup-node@v7
       with:
-        node-version-file: elm-client/.nvmrc
+        node-version-file: mise.toml
         cache: pnpm
         cache-dependency-path: elm-client/pnpm-lock.yaml
     - name: Install

@@ -1,0 +1,6 @@
+[tools]
+erlang = "29.2"
+rebar = "3.28.1"
+node = "26"
+# pnpm switches to the exact version of "packageManager" in package.json
+pnpm = "12"
